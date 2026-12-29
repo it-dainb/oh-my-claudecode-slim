@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Waits for one job outside the model, then exits once.
+# 0 done, 1 failed, 2 stalled, 3 cannot check the job, 4 ended without an exit code, 64 bad usage.
+# Start the job so that it records its exit code in LOG.exit:
+#   rm -f LOG.exit; nohup bash -c 'CMD; echo $? > LOG.exit' > LOG 2>&1 & echo $!
+set -u
+host="" pid="" log="" stall=30 every=30
+while [ $# -gt 0 ]; do
+  [ $# -ge 2 ] || { echo "missing value for $1" >&2; exit 64; }
+  case $1 in
+    --host) host=$2;; --pid) pid=$2;; --log) log=$2;; --stall) stall=$2;; --every) every=$2;;
+    *) echo "usage: jobwait --pid N --log FILE [--host H] [--stall MIN] [--every SEC]" >&2; exit 64;;
+  esac; shift 2
+done
+[[ $pid =~ ^[0-9]+$ && $stall =~ ^[0-9]+$ && $every =~ ^[0-9]+$ && -n $log ]] || { echo "need numeric --pid and a --log" >&2; exit 64; }
+run() { if [ -n "$host" ]; then timeout 60 ssh -n -o BatchMode=yes -o ConnectTimeout=15 -o ClearAllForwardings=yes "$host" "$1"; else bash -c "$1"; fi; }
+stall=$((10#$stall)) every=$((10#$every))
+q=$(printf %q "$log"); [[ $log == "~/"* ]] && q="~/$(printf %q "${log:2}")"
+end() { echo "jobwait: $1 (pid $pid ${host:-local})"; run "tail -n 25 $q"; exit "$2"; }
+# One command reads everything, so a dropped connection never looks like a job state. A zombie counts as ended.
+probe="command -v ps >/dev/null || exit 9
+s=\$(ps -o stat= -p $pid)
+case \$s in ''|Z*) echo \"gone \$(cat $q.exit 2>/dev/null)\";; *) echo \"up \$(( \$(date +%s) - \$(stat -c %Y $q 2>/dev/null || echo 0) ))\";; esac"
+miss=0
+while :; do
+  s=$(run "$probe" 2>/dev/null) || s=""
+  case $s in
+    up\ *)
+      miss=0; age=${s#up }; [ "$age" -gt $SECONDS ] && age=$SECONDS   # Old or missing logs count from when the wait began.
+      [ "$age" -ge $((stall * 60)) ] && end "STALLED, no log output for $stall min, job still running" 2;;
+    "gone 0") end "DONE" 0;;
+    "gone ") end "ENDED without an exit code, so it was killed or not started with LOG.exit" 4;;
+    gone\ *) end "FAILED with exit ${s#gone }" 1;;
+    *) miss=$((miss + 1)); [ $miss -ge 20 ] && { echo "jobwait: cannot check the job after $miss tries, state unknown"; exit 3; };;
+  esac
+  sleep "$every"
+done

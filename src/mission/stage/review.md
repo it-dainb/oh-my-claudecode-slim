@@ -1,0 +1,1 @@
+launch one omc-slim:reviewer with the whole change, the limits of the task, the pass command and its result. Fix what it proves without breaking those limits, then check again. Fixes need no second review. To leave it out, run `mission skip review "why"`.

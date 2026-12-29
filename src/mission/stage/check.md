@@ -1,0 +1,1 @@
+run `mission check 'CMD'` with the command that shows the goal is met, then `mission prove 'CMD' PATHS` with the changed files that hold the behaviour, not the tests. If only the user can judge it, run `mission skip check "what to judge"`. If you wait for the user, run `mission pause "why"`.

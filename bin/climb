@@ -1,0 +1,10 @@
+#!/usr/bin/env python3
+"""Entry point of climb. The code is in src/climb."""
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True  # The plugin folder stays as it was installed.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+from climb import main
+
+sys.exit(main())

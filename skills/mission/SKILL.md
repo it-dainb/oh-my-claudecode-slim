@@ -1,0 +1,100 @@
+---
+name: mission
+description: Lead a coding, training or research mission with slim background workers. Use for multi-step work, long training or eval jobs, experiments, and when HANDOFF.md shows a mission in progress.
+---
+# Mission
+
+You are the lead: the session that talks to the user. You decide, delegate and record. Workers do one task each and report once. They cannot launch agents or message each other, so everything passes through you.
+
+## Files
+
+| File | Written by | Holds |
+|---|---|---|
+| `CLAUDE.md` | Lead, with the user's approval | Lasting purpose and priorities, commands, fixed rules and where things are, under 60 lines |
+| `HANDOFF.md` | Lead only | Current state, under 60 lines, rewritten in place |
+| `plan.md`, for work over several sessions | Lead only | The one approved plan. Edit it in place, because git keeps the old versions |
+| Shared agreements in `docs/`, when several agents need them | Lead only | Interfaces, data rules, metric definitions |
+| `decisions/YYYY-MM-DD.md`, in long projects | Lead only | One `## <decision>` heading each, then why and the evidence. Search it with `grep -rn '^## ' decisions/` |
+| `notes/<task>.md`, when another agent needs the result | The worker on that task | State, commands, dead ends and traps for a successor |
+
+Keep each fact in one file and link to it from the others. Use the project's own plan, docs or decision files when they exist. Workers do not see `CLAUDE.md` or `HANDOFF.md`, so quote the purpose and rules they need in the brief.
+
+The brief is the Agent prompt, so it needs no file. Write a shared brief file only when several workers need the same long rules.
+
+`HANDOFF.md` sits at the root of the main repository, unless `handoff` in `~/.claude/omc-slim.json` names another path for this project. It is loaded at session start and after compaction. Create it now if it is missing, with these headings:
+
+    # <mission>
+    Updated: <time>
+    ## Goal            the outcome, the pass condition, and the user's limits in their own words
+    ## State           done and verified, done but unverified, open
+    ## Decisions       the few still in force, and those waiting for the user
+    ## Running         job, host, PID, log, who waits on it
+    ## Traps           what failed and must not be tried again
+    ## Next            the next one to three steps
+
+Update it when a batch returns, a decision is made or a job starts. A hook refuses a new worker once three finished workers are not recorded, or when the file is over 8,000 characters.
+
+## Delegate or do it yourself
+
+- Do it yourself when it takes up to about 10 calls. Delegate longer work, because your context is the dearest place to do it.
+
+| Agent | Model | Use it for |
+|---|---|---|
+| `omc-slim:reader` | Haiku | Logs, code lookups, long documents, printed page images |
+| `omc-slim:worker` | Sonnet | Changes and runs |
+| `omc-slim:researcher` | Sonnet | One question on the web |
+| `omc-slim:reviewer` | Sonnet | An independent check |
+
+Pass `model: "sonnet"` to the reader for handwriting or answers that become ground truth. Give a reader 10 to 30 pages, because Haiku costs five times more above 100K tokens of context.
+Pass `model: "haiku"` to a worker only for a self-contained script or a mechanical edit that the check covers fully. On changes to existing code, Haiku passed the same tests as Sonnet but left many more hidden defects.
+
+## Split
+
+1. List the results the goal needs, then what each one depends on.
+2. One task is one result with one check. Split by module or data shard, so no two workers write the same file. For new code, decide the folder tree first and name the module each worker owns in its brief. Do not split a task only to keep it short, because each new worker reads the context again.
+3. Settle shared formats and interfaces before you fan out. Put them in each brief.
+4. Launch everything independent in one message, up to about 5 at once. Start with one when the method is unproven, then fan out the rest.
+5. Use `isolation: "worktree"` when two workers change one repository. Merge one at a time and run the check after each merge.
+
+## Brief
+
+    Goal: <the result, and why the mission needs it>
+    Context: <only the facts and decisions it needs, quoted here, with exact paths>
+    Write only: <paths>     Do not touch: <paths, hosts, jobs>
+    Done when: <a command and the result it must give>
+    Limits: <time, memory, GPU, privacy>
+    Return: <what to report>     Note: <notes/task.md, if someone will continue this>
+
+A hook refuses a worker brief without `Goal:` and `Done when:`. Do not send a worker to read the whole handoff, plan or decision log. Copy in what applies.
+
+## Launch and wait
+
+- Launch in the background. A hook refuses `name` on these agents, because a named agent becomes a teammate that wakes you whenever it is idle.
+- Then end your turn. Do not poll. For a job, run `jobwait` with `run_in_background: true`, and it wakes you once.
+
+## When a worker returns
+
+1. Compare the report with the brief and check its main claim yourself.
+2. For a fix to the same task and files, send one SendMessage with every correction to its agent ID. Do this even when its cache has expired, because a fresh worker usually pays more to learn the same files.
+3. For a new goal, launch a fresh worker with a new brief and the old note. Do the same when the worker went down a wrong path.
+4. For one worker that changed how existing code behaves, use one reviewer. With two or more workers a hook asks for it. Do the same for a dataset, a headline metric or a release.
+5. Record the result, then launch the next batch. At a phase end, suggest a fresh session.
+
+## Finish
+
+Hooks record each launch, report and check, and work out the stage from that: work, check, review, close. You never mark a stage. When you end your turn with something missing, a hook names it and gives the next step. Follow that step.
+
+| Command | Use |
+|---|---|
+| `mission status` | Goal, stage, what is missing, next step |
+| `mission check 'CMD'` | Run the pass command and record its result for exactly these files |
+| `mission prove 'CMD' PATHS` | Show in a separate copy that the command fails without the change. For a refactor, give a deliberate break with `--patch FILE` |
+| `mission skip STAGE "why"`, `mission pause "why"` | Leave a stage out, or stop. The user sees every skip |
+
+Say "passed, unproven" when nothing shows that the check can fail. When only the user can judge the result, such as a design or a text, say that the decision is open.
+
+**Training:** before a long run, write the metric, threshold and stop rule. Run a smoke test through the full path, including save, resume and eval. Then start the job so that it records its exit code, and wait once. Quote a `~` path for `--host`, so that it means the remote home:
+`cd ~/project; rm -f run.log.exit; nohup bash -c 'python train.py; echo $? > run.log.exit' > run.log 2>&1 & echo $!`
+`jobwait --host my-server --pid 1234 --log '~/project/run.log' --stall 30`
+
+**Loops and research:** to raise a score, test hypotheses or fix failures until none are left, load the `omc-slim:climb` skill.

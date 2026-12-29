@@ -1,0 +1,75 @@
+# omc-slim reference
+
+Settings, code layout, limits and tests. The [README](../README.md) explains what the plugin is for.
+
+## Parts
+
+- **Agents:** `reader` (Haiku), and `worker`, `researcher` and `reviewer` (Sonnet). Each loads only the tools it needs and starts at about 6K tokens.
+- **Launch gate:** a hook refuses a worker brief without `Goal:` and `Done when:`, an omc-slim agent with a `name`, and a new worker while HANDOFF.md is too long or missing three finished workers.
+- **Finish gate:** when a worker stops, a hook lists uses of the functions it changed and runs the project's check. It sends the worker back at most twice.
+- **Mission stages:** hooks record launches, reports and checks. From these facts omc-slim works out what is missing: work, check, review or close. The lead is sent back once per new state. One worker needs a passed check only, and work without a worker has no stages. `mission prove` shows that a check fails without the change. The user gets a short summary of what was checked, unproven or skipped.
+- **Code structure:** the lead, workers and the reviewer get `src/structure/principle.md` when they start: package by feature, one job per file. A file becomes a folder when a change would give it a second job. Every value with a fixed meaning has a named type, in every language. Edit that one file to change the rule for all of them.
+- **Loop gate:** when a session stops in the middle of a climb, a hook sends it back until the climb is DONE, FLAT or paused with a reason. It does so once per new step, and never while background work is running.
+- **Mission memory:** HANDOFF.md is loaded at session start and after compaction, up to 8,000 characters.
+- **`jobwait`:** waits for a local or SSH job and wakes the lead once with done, failed, stalled or unknown.
+- **`/omc-slim:mission`:** the working rules for the lead.
+- **`/omc-slim:climb` and `climb`:** loops that improve a score or bring failures to zero, for software and for AI. The command locks the evaluation, saves every version, rejects gains below noise or from one group, and reports unseen scores. Unfinished climbs, failed ideas and lessons are loaded at session start and after compaction.
+
+## Setup
+
+Disable `oh-my-claudecode` in that project first, so that both sets of hooks do not run together. This also turns off its git-guardrails hook.
+
+Set one fast check per project in `~/.claude/omc-slim.json`:
+
+    {"/path/to/project": {"check": "pytest -q tests/fast", "handoff": ".omc/v14/HANDOFF.md"}}
+
+Cache lifetimes need no settings on a Claude subscription. The lead uses one hour and subagents use 5 minutes by default. An agent file can choose one hour with `cacheTtl: 1h` under `experimental:`, and a global `subagentPromptCacheTtl` would override that choice. On usage credits or an API key the lead defaults to 5 minutes, so set `"promptCacheTtl": "1h"` there.
+
+Unset `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`. While it is `1`, every agent runs on one model and the reader cannot use Haiku. A hook that sets `effort` on Agent launches also overrides the agent files.
+
+With ponytail installed, set `PONYTAIL_SUBAGENT_MATCHER` to `^(?!omc-slim:)`. The worker already carries the ponytail rules it needs.
+
+## Layout
+
+    src/climb/        improvement loops: command, loop, scoring, ledger, locks, changes, report
+    src/mission/      the lead: session, launch, facts, stage, evidence, stop
+    src/versions/     saves the files as a git commit without touching the branch
+    src/worker/       one worker: changes, callers, finish
+    src/structure/    the code structure principle
+    src/hook.py       turns the input of a hook into types
+    src/record.py     turns raw data into typed records and refuses what does not fit
+    src/project.py    settings of a project
+    src/repository.py git for the hooks
+    src/shell.py      runs a check command
+    src/console.py    prints file names of any bytes
+    src/state.py      small files the hooks keep per session
+
+`agents/`, `skills/`, `hooks/` and `bin/` are fixed by Claude Code. They hold texts and entry points. `bin/jobwait` is a complete shell script.
+
+## Limits
+
+- The gate needs a git repository and does not see gitignored files.
+- It finds uses by name, so common names give extra results and dynamic calls are missed. JavaScript arrow functions and changed decorators are not traced.
+- Two workers in one tree are blamed for each other's edits. Give each worker its own worktree.
+- Uncommitted edits already in a file count as the worker's when it lists changed functions.
+
+- The mission facts belong to one session on one machine. A new session continues from HANDOFF.md. Without git there are no stages. Edits inside a git submodule are not seen.
+- `mission prove` cannot show that a command fails for the right reason. The lead and the reviewer read that.
+- `mission check` runs the command as the agent, so the usual permission prompts apply.
+
+- `climb` makes shortcuts visible but cannot prevent them. An agent can still relock, or read held-out data. The ledger lists every relock and the files changed with it.
+- `climb` needs a git repository. It saves untracked files that are not ignored, so keep secrets and data in `.gitignore`. It names the ignored files at the start, because it sees changes in them only with `--lock`. It does not see changes inside submodules or in files marked `assume-unchanged`.
+- The climb ledger is stored in the `.git` directory of one machine. A clone or another host does not have it.
+
+## Headless use
+
+`claude -p` stops background agents 10 minutes after the last turn of the lead, and their results are lost. Set `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` so it waits for them.
+
+## Tests
+
+- `bash tests/test.sh` checks the hooks, `jobwait`, `climb` and the mission stages in about 90 seconds.
+- `bash tests/types.sh` runs mypy in strict mode. It needs `uvx`.
+- `bash tests/e2e/run.sh` runs the installed Claude Code against a scripted API in a container with no network and no credentials. It needs Docker and costs nothing.
+- `bash tests/live/run.sh` gives a small task to real Claude in a container that has only this plugin. It costs model usage, and `BUDGET` caps it at $2 by default. `run.sh PROJECT "PROMPT"` does the same on a copy of a project.
+
+The live test needs its own token. Run `claude setup-token` in your own terminal and save the token to `~/.config/omc-slim/token`. Claude can read that token and use the network inside the container, so do not copy in a project whose data must stay on this machine.
