@@ -9,7 +9,11 @@ Install it inside Claude Code:
     /plugin marketplace add it-dainb/oh-my-claudecode-slim
     /plugin install omc-slim@omc-slim
 
-Start a new session and give it a goal:
+Start a new session and let it fit your settings to the plugin. It shows every change with its reason and makes only the ones you approve:
+
+    /omc-slim:setup
+
+Then give it a goal:
 
     /omc-slim:mission Add multi-currency support to billing. Done when every total matches the ledger.
 

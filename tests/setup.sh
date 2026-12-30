@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Self-check for slim-setup. It works on settings in a temporary folder only.
+set -eEuo pipefail
+trap 'echo "FAILED at line $LINENO"' ERR
+here=$(cd "$(dirname "$0")/.." && pwd); t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
+export PYTHONDONTWRITEBYTECODE=1 HOME=$t CLAUDE_CONFIG_DIR=$t/cc OMC_SLIM_CONFIG=$t/c.json; mkdir "$t/cc"; f=$t/cc/settings.json
+run() { x=0; o=$(python3 "$here/bin/slim-setup" "$@" 2>&1) || x=$?; }
+has() { grep -qF -- "$1" <<< "$o" || { echo "missing '$1' in: $o"; false; }; }
+hasnt() { ! grep -qF -- "$1" <<< "$o"; }
+is() { python3 -c "import json,sys; d=json.load(open('$f')); assert $1, d"; }
+# Settings tuned for another plugin. A plain run shows the findings, hides values, and changes nothing.
+cat > "$f" <<'J'
+{"env": {"CLAUDE_CODE_SUBAGENT_MODEL_FORCE": "1", "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet", "MY_TOKEN": "s3cret"}, "model": "opus", "theme": "dünkel",
+ "enabledPlugins": {"oh-my-claudecode@omc": true, "ponytail@ponytail": true, "other@x": true}, "statusLine": {"command": "omc-hud.mjs"},
+ "hooks": {"PreToolUse": [{"matcher": "Agent", "hooks": [{"type": "command", "command": "jq '{updatedInput:{effort:1}}'"}]}]}}
+J
+echo 'Use oh-my-claudecode agents' > "$t/cc/CLAUDE.md"; chmod 640 "$f"; cp "$f" "$t/old"
+run; [ $x = 0 ]; for w in model-force other-plugin ponytail compact headless 'sets the effort' 'Your CLAUDE.md' 'status line' 'Nothing was changed'; do has "$w"; done
+hasnt s3cret; hasnt subagent-model:; [[ ${o%%model-force*} == *'Your choice'* ]]; has 'then cost more'; cmp "$f" "$t/old"; [ "$(ls "$t/cc" | wc -l)" = 2 ]
+# Only the approved changes are made. Everything else, the file mode and a backup stay.
+run apply model-force ponytail; [ $x = 0 ]; has 'remove env.CLAUDE_CODE_SUBAGENT_MODEL_FORCE'; hasnt s3cret
+is '"CLAUDE_CODE_SUBAGENT_MODEL_FORCE" not in d["env"] and d["env"]["MY_TOKEN"]=="s3cret" and d["env"]["PONYTAIL_SUBAGENT_MATCHER"]=="^(?!omc-slim:)" and d["theme"]=="dünkel" and d["enabledPlugins"]["oh-my-claudecode@omc"] and "autoCompactWindow" not in d and d["hooks"]'
+[ "$(stat -c %a "$f")" = 640 ]; cmp "$t"/cc/settings.json.before-omc-slim-* "$t/old"; grep -q dünkel "$f"
+run apply model-force; has 'Already set'; [ "$(ls "$t/cc" | wc -l)" = 3 ]
+run apply other-plugin compact headless lead-opus; is 'd["enabledPlugins"]=={"oh-my-claudecode@omc":False,"ponytail@ponytail":True,"other@x":True} and d["autoCompactWindow"]==250000'; run; has 'Nothing to change'
+# A smaller window of the user stays. Broken or odd files are refused untouched. A link stays a link.
+echo '{"autoCompactWindow": 200000}' > "$f"; run; hasnt compact:; has subagent-model:
+for bad in '{"env": ' '[]' '{"env": [1]}'; do echo "$bad" > "$f"; cp "$f" "$t/old"; run apply subagent-model; [ $x = 1 ]; has 'Nothing was changed'; hasnt Traceback; cmp "$f" "$t/old"; done
+echo '{}' > "$t/dot"; ln -sf "$t/dot" "$f"; run apply subagent-model; [ -L "$f" ]; grep -q sonnet "$t/dot"
+rm "$f"; run apply subagent-model; has 'the file is new'; is 'd=={"env":{"CLAUDE_CODE_SUBAGENT_MODEL":"sonnet"}}'; run apply nonsense; [ $x = 2 ]
+# The main session: one of two measured choices, never both. The one that is set is only named, and other models keep their effort.
+echo '{"model": "opus[1m]", "modelSettings": {"x": {"effortLevel": "low"}}}' > "$f"; run; has lead-sonnet:; run apply lead-opus lead-sonnet; [ $x = 2 ]; has 'pick one'
+run apply lead-opus; is 'd=={"model":"opus[1m]","modelSettings":{"x":{"effortLevel":"low"},"claude-opus-5-6":{"effortLevel":"medium"}}}'; run; has 'lead-opus is set'; hasnt lead-sonnet:
+run apply lead-sonnet; is 'd["model"]=="sonnet" and d["modelSettings"]["claude-sonnet-5-6"]=={"effortLevel":"high"}'; run; has 'lead-sonnet is set'
+# cache-tax: missing prices are added to those of the user, unreadable ones stay, and a limit that is off is offered again.
+c() { echo "{\"enabledPlugins\": {\"cache-tax@m\": true}, \"pluginConfigs\": {\"cache-tax@m\": {\"options\": $1}}}" > "$f"; }
+P='json.loads(d["pluginConfigs"]["cache-tax@m"]["options"]["prices"])'
+c '{"autoWarm": "on", "pingFloor": 0}'; run; has warm-prices; hasnt 'is not on'; run apply warm-prices warm-limit; is "$P=={'opus-5-6':[0.2,8,20],'sonnet-5-6':[0.1,4,10]} and d['pluginConfigs']['cache-tax@m']['options']['autoWarm']=='on' and d['pluginConfigs']['cache-tax@m']['options']['pingFloor']==2"; run; hasnt warm-
+c '{"prices": "{\"claude-opus-5.6\": [1, 2, 3], \"x\": [1, 1, 1]}"}'; run apply warm-prices; is "$P=={'claude-opus-5.6':[1,2,3],'x':[1,1,1],'sonnet-5-6':[0.1,4,10]}"
+c '{"prices": "{broken"}'; run; hasnt warm-prices; echo '{"enabledPlugins": {"cache-tax@m": true}}' > "$f"; run apply warm-prices; is "'opus-5-6' in $P"; echo '{}' > "$f"; run; has 'cache-tax is not on'; hasnt warm-
+# The check goes to the main repository, also from a worktree, and keeps other entries.
+f=$t/c.json; git init -q "$t/p"; git -C "$t/p" -c user.name=t -c user.email=t@t commit -q --allow-empty -m i; git -C "$t/p" worktree add -q "$t/w"
+echo '{"/x": {"check": "a"}}' > "$f"; cd "$t/w"; run check 'pytest -q'; [ $x = 0 ]; is "d=={'/x':{'check':'a'},'$t/p':{'check':'pytest -q'}}"
+cd "$t"; run check true; [ $x = 1 ]; has 'git repository'
+echo "setup checks passed"

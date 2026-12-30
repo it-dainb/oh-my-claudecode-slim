@@ -15,8 +15,11 @@ Settings, code layout, limits and tests. The [README](../README.md) explains wha
 - **`/omc-slim:mission`:** the working rules for the lead.
 - **`/omc-slim:climb` and `climb`:** loops that improve a score or bring failures to zero, for software and for AI. The command locks the evaluation, saves every version, rejects gains below noise or from one group, and reports unseen scores. Unfinished climbs, failed ideas and lessons are loaded at session start and after compaction.
 - **`/omc-slim:refactor [path]`:** brings a whole project or one path to the code structure principle. It needs one approval, keeps its list in `plan.md`, and can go on in a later session.
+- **`/omc-slim:setup` and `slim-setup`:** show which user settings work against omc-slim or cost more than needed, and change the approved ones after a backup. They set the model of the main session only when the user picks one, and never touch permissions, tokens or looks.
 
 ## Setup
+
+`/omc-slim:setup` covers the points below. This is the background.
 
 Disable `oh-my-claudecode` in that project first, so that both sets of hooks do not run together. This also turns off its git-guardrails hook.
 
@@ -26,9 +29,11 @@ Set one fast check per project in `~/.claude/omc-slim.json`:
 
 Cache lifetimes need no settings on a Claude subscription. The lead uses one hour and subagents use 5 minutes by default. An agent file can choose one hour with `cacheTtl: 1h` under `experimental:`, and a global `subagentPromptCacheTtl` would override that choice. On usage credits or an API key the lead defaults to 5 minutes, so set `"promptCacheTtl": "1h"` there.
 
-Unset `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`. While it is `1`, every agent runs on one model and the reader cannot use Haiku. A hook that sets `effort` on Agent launches also overrides the agent files.
+Unset `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` when you use no other agents that name a dearer model. While it is `1`, every agent runs on one model and the reader cannot use Haiku. Without it, agents pinned to Opus run on Opus again. `CLAUDE_CODE_SUBAGENT_MODEL` is only the default for agents that name no model. A hook that sets `effort` on Agent launches also overrides the agent files.
 
 With ponytail installed, set `PONYTAIL_SUBAGENT_MATCHER` to `^(?!omc-slim:)`. The worker already carries the ponytail rules it needs.
+
+With cache-tax installed, give it the prices of the 5.6 models. Version 2.6.3 lacks them, and without a price its spending limit for a break does not work. Keep `autoWarm` on and `pingFloor` at 2. Set `headless` to `send` only for scripts that resume old sessions, because the default asks before a costly cold start and a script cannot answer.
 
 ## Layout
 
@@ -37,6 +42,7 @@ With ponytail installed, set `PONYTAIL_SUBAGENT_MATCHER` to `^(?!omc-slim:)`. Th
     src/versions/     saves the files as a git commit without touching the branch
     src/worker/       one worker: changes, callers, finish
     src/structure/    the code structure principle
+    src/setup/        fits the settings of the user: advice, settings, command
     src/hook.py       turns the input of a hook into types
     src/record.py     turns raw data into typed records and refuses what does not fit
     src/project.py    settings of a project

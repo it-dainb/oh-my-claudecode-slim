@@ -1,0 +1,19 @@
+"""oh-my-claudecode brings hooks and working rules of its own, which run against those of omc-slim."""
+from setup.advice.change import Change, Topic, Weight, running, section
+from setup.settings import Json
+
+
+def changes(data: Json) -> list[Change]:
+    return [Change(Topic.OTHER_PLUGIN, Weight.CONFLICT, ("enabledPlugins", p), False,
+                   "Two sets of hooks and working rules run together. This turns the other plugin off in all projects, with its commands and git guard.")
+            for p in running(data, "oh-my-claudecode")]
+
+
+def notes(data: Json, memory: str) -> list[str]:
+    """MEMORY is the user's CLAUDE.md."""
+    out, status = [], str(section(data, "statusLine"))
+    if "oh-my-claudecode" in memory:
+        out.append("Your CLAUDE.md holds instructions for oh-my-claudecode. They go on steering the lead after that plugin is off.")
+    if "oh-my-claudecode" in status or "omc-hud" in status:
+        out.append("Your status line comes from oh-my-claudecode. It may stop working without that plugin.")
+    return out

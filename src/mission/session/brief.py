@@ -32,7 +32,7 @@ def session(call: HookInput) -> None:
         if time.time() - old.stat().st_mtime > 30 * 86400:
             old.unlink(missing_ok=True)
     if os.environ.get("CLAUDE_CODE_SUBAGENT_MODEL_FORCE") == "1":
-        out += "\nCLAUDE_CODE_SUBAGENT_MODEL_FORCE=1 overrides the model of every omc-slim agent. Tell the user once to unset it."
+        out += "\nCLAUDE_CODE_SUBAGENT_MODEL_FORCE=1 overrides the model of every omc-slim agent, so the reader cannot use Haiku. Tell the user once that /omc-slim:setup explains when to remove it."
     loops = brief(call.session.cwd)
     if loops.problem:
         out += f"\n`climb brief` failed: {loops.problem}"

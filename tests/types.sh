@@ -4,3 +4,4 @@ set -eu; cd "$(dirname "$0")/.."
 uvx mypy src hooks/slim.py
 uvx mypy bin/climb
 uvx mypy bin/mission
+uvx mypy bin/slim-setup
