@@ -14,7 +14,7 @@ The user approves one plan. Then go on module by module until the plan is empty,
 1. If `plan.md` already holds an unfinished refactor, go on with it at step 3.
 2. Stop and ask when the project has uncommitted work of the user. Run the project check. When it fails or is missing, say so in the plan, because a refactor needs a check that passes.
 3. List the modules. Leave out generated and copied code, applied migrations, and throwaway scripts.
-4. Find where each module breaks the principle: several jobs in one file, catch-all names, cycles, use of another module's internals, loose text or maps where a type belongs, missing descriptions. In a large project give each `omc-slim:reviewer` one part of the tree and ask for findings with file:line. Count with tools where they exist.
+4. Find where each module breaks the principle: several jobs in one file, folders with too many files at one level, catch-all names, cycles, use of another module's internals, loose text or maps where a type belongs, missing descriptions. In a large project give each `omc-slim:reviewer` one part of the tree and ask for findings with file:line. Count with tools where they exist. Count the files of every folder, and name the packages you would form or why a wide folder should stay.
 5. List what must survive, for each module: everything that other code, users or stored data can reach. That includes names reached through text, such as configs, entry points, dynamic imports, commands, job files, documents and saved objects that hold a module path.
 
 ## 2. One plan, one approval

@@ -25,11 +25,13 @@ Screaming architecture: package by feature, one responsibility per file. The fol
 
 **Splitting**
 - Split a file when it has more than one reason to change. Length alone is no reason. Code that always changes together stays together.
-- Add no level below a module until it makes code easier to find.
+- A folder with more than about 10 files at one level needs a look. When several files serve the same concern, group them into a package named after that concern, with its own small interface. Old import paths that others use keep working.
+- Group by what the files do together, never only to get below the number. No `part1`, no `misc`, and no package for a single file. A folder may stay wide when every file is one case of the same kind, such as one migration or one adapter each.
+- Otherwise add no level below a module until it makes code easier to find.
 
 **Before you add code**
 - Read the folder tree and find the module that owns the responsibility. Extend it, or create a module for a new responsibility.
 - An existing project structure and the conventions of the language or framework come first when they conflict with this, except for the hard rule on types. Where a framework demands plain text, turn the type into text at that call.
-- Promoting a file that your change gives a second job is part of the task. In an old file that already has many jobs, move out only the job you touch. Do not restructure other code. Name the problem in your report instead.
+- Promoting a file that your change gives a second job is part of the task. So is grouping the files of the concern you touch, when your change adds a file to a folder that is already too wide. In an old file that already has many jobs, move out only the job you touch. Do not restructure other code. Name the problem in your report instead.
 
 A promoted folder and its interface are wanted. They are not the extra abstraction that rules about minimal code forbid. Empty files, unused options and code for later are still unwanted. A throwaway script may stay one file.

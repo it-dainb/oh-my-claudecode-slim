@@ -21,7 +21,7 @@ Start a new session and give it a goal:
 | A worker changes a function and breaks its callers | When a worker stops, a hook lists the uses of what it changed and runs your project's check |
 | The context is compacted and the agent forgets the plan | The goal, the decisions and the next step are loaded again |
 | An overnight loop reports progress that is only noise | `climb` keeps score itself and rejects gains below noise |
-| The code works, but nobody wants to maintain it | Every agent gets the same rules: organized by feature, one job per file, named types for fixed values |
+| The code works, but nobody wants to maintain it | Every agent gets the same rules: organized by feature, one job per file, no overcrowded folders, named types for fixed values |
 
 ## What you get
 
