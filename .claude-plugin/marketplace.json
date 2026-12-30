@@ -1,0 +1,8 @@
+{
+  "name": "omc-slim",
+  "owner": {"name": "it-dainb"},
+  "description": "omc-slim for Claude Code: workers, an independent reviewer, and hooks that ask for proof.",
+  "plugins": [
+    {"name": "omc-slim", "source": "./", "description": "Slim workers, a finish gate, mission reload after compaction, and a one-wake job waiter."}
+  ]
+}

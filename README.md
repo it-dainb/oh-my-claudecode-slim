@@ -4,10 +4,12 @@
 
 A small Claude Code plugin that turns one session into a disciplined team: a lead that plans, workers that build, a reviewer that did not write the code, and hooks that notice when a step was skipped.
 
-    git clone https://github.com/it-dainb/oh-my-claudecode-slim.git
-    claude --plugin-dir ./oh-my-claudecode-slim
+Install it inside Claude Code:
 
-Then give it a goal:
+    /plugin marketplace add it-dainb/oh-my-claudecode-slim
+    /plugin install omc-slim@omc-slim
+
+Start a new session and give it a goal:
 
     /omc-slim:mission Add multi-currency support to billing. Done when every total matches the ledger.
 
@@ -33,21 +35,6 @@ Then give it a goal:
 
 **Long jobs without babysitting.** `jobwait` watches a local or remote job outside the model and wakes the session once, when the job is done, failed or stalled.
 
-## Tested, including the bill
-
-We gave five new Python tasks to real models, twice each, with version 0.6 and with version 0.5, which had neither the mission stages nor the typing rule.
-
-| 10 runs per version | 0.5 | 0.6 |
-|---|---|---|
-| Blind AI reviewer would rather maintain it | 0 of 10 | **10 of 10** |
-| Medium findings in the blind review | 48 | **20** |
-| Public functions with all types | 6% | **100%** |
-| Strict type errors per 100 lines | 23.5 | **1.2** |
-| Failed hidden tests, of 154 | 0 | 0 |
-| Model cost | **$8.10** | $9.73 |
-
-Version 0.6 costs 20% more on average and writes about a third more code. A later change to that code was not cheaper either. You pay for code that is easier to read and maintain, not for a smaller bill. The tasks were small, and we wrote them ourselves. Large existing projects are not measured yet.
-
 ## Is it for you?
 
 **Yes,** if you hand over work that takes more than one sitting, run long training or evaluation jobs, or have to live with the code afterwards.
@@ -58,7 +45,9 @@ Version 0.6 costs 20% more on average and writes about a third more code. A late
 
 - You need Claude Code, Python 3 and git. It is tested on Linux.
 - It runs next to your project and adds no service and no Python packages.
-- If you use `oh-my-claudecode`, disable it in that project first, so that two sets of hooks do not run together. omc-slim is a separate plugin and does not need it.
+- The install covers all your projects. For one project only, run `claude plugin install omc-slim@omc-slim --scope project` in its folder instead.
+- If you use `oh-my-claudecode`, disable it wherever omc-slim is active, so that two sets of hooks do not run together. omc-slim is a separate plugin and does not need it.
+- Workers, checks and an independent review use more tokens than a quick answer. Use it for work where a mistake costs more.
 - The checks make shortcuts visible. They cannot make a wrong test right, so read the summary.
 
 Settings, limits, code layout and tests are in the [reference](docs/reference.md).
