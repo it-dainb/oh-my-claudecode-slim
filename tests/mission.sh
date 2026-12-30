@@ -60,6 +60,9 @@ D=$r/s; mission prove 'cd ..; python3 u.py' z.py; [ $x = 0 ]; D=''; mission prov
 (cd "$r"; cp u.py k; sed -i 's/not //' u.py; git diff --no-index k u.py | sed 's|a/k|a/u.py|' > "$t/p" || true; mv k u.py); mission prove 'python3 u.py' --patch "$t/p"; [ $x = 0 ]; has 'exit 1'; mission prove 'python3 u.py'; [ $x = 2 ]
 echo 'no patch' > "$t/bad"; mission prove 'python3 u.py' --patch "$t/bad"; [ $x = 1 ]; has 'does not apply'
 [ "$(cat "$r/s/z.py")" = 'z = 1' ]; [ -z "$(cd "$r"; git worktree list | sed 1d)" ]; [ ! -e "$r/other.py" ]       # the project is untouched
+# A refactor keeps the behaviour, so taking it out proves nothing. A deliberate break does.
+fresh; sed -i 's/== 6/== 4/' t.py; git commit -qam ok; worker w1 'mkdir price; git mv a.py price/double.py; echo "from price.double import price" > a.py'; mission check 'python3 t.py'; [ $x = 0 ]; mission prove 'python3 t.py' a.py price; [ $x = 1 ]; has '^UNPROVEN'
+(cp price/double.py k; sed -i 's/x \* 2/x * 3/' price/double.py; git diff --no-index k price/double.py | sed 's|a/k|a/price/double.py|' > "$t/p" || true; mv k price/double.py); mission prove 'python3 t.py' --patch "$t/p"; [ $x = 0 ]; told 'fails after a deliberate break'
 # Uncommitted work from before the mission is not part of the change. Commits during the mission are.
 fresh; echo dirty >> other.py; worker w1; told 'changed no project file'
 fresh; worker w1 "$edit; git commit -qam x"; sent 'No check has passed'

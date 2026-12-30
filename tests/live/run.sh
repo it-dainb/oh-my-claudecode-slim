@@ -20,8 +20,9 @@ else
 fi
 docker build -q -t omc-slim-e2e "$here/../e2e" >/dev/null
 rc=0
+hide=(); [ ! -f "$here/../../.env" ] || hide=(-v /dev/null:/plugin/.env:ro)  # The model must not see a token that lies here.
 docker run --rm --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges -e CLAUDE_CODE_OAUTH_TOKEN -e CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 -e HOME=/run/live/home \
-  -v "$bin:/usr/local/bin/claude:ro" -v "$here/../..:/plugin:ro" -v "$out:/run/live" -w /run/live/work omc-slim-e2e \
+  -v "$bin:/usr/local/bin/claude:ro" -v "$here/../..:/plugin:ro" "${hide[@]}" -v "$out:/run/live" -w /run/live/work omc-slim-e2e \
   timeout "${LIMIT:-900}" claude -p "$prompt" --plugin-dir /plugin --model "${MODEL:-opus}" --max-budget-usd "${BUDGET:-2}" \
   --dangerously-skip-permissions --output-format stream-json --verbose < /dev/null > "$out/run.jsonl" || rc=$?
 python3 -I "$here/report.py" "$out" || rc=1

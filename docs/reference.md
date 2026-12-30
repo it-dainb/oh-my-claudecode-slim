@@ -14,6 +14,7 @@ Settings, code layout, limits and tests. The [README](../README.md) explains wha
 - **`jobwait`:** waits for a local or SSH job and wakes the lead once with done, failed, stalled or unknown.
 - **`/omc-slim:mission`:** the working rules for the lead.
 - **`/omc-slim:climb` and `climb`:** loops that improve a score or bring failures to zero, for software and for AI. The command locks the evaluation, saves every version, rejects gains below noise or from one group, and reports unseen scores. Unfinished climbs, failed ideas and lessons are loaded at session start and after compaction.
+- **`/omc-slim:refactor [path]`:** brings a whole project or one path to the code structure principle. It needs one approval, keeps its list in `plan.md`, and can go on in a later session.
 
 ## Setup
 

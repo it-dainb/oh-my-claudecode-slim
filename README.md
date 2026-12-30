@@ -31,6 +31,8 @@ Start a new session and give it a goal:
 
 **Loops you can leave alone.** `/omc-slim:climb` improves a score step by step, for software and for AI. It locks the evaluation, saves every version, remembers what failed, and goes on until the target is reached, progress is flat, or it is paused with a reason.
 
+**Old projects, brought into shape.** `/omc-slim:refactor` surveys the whole project, shows you one plan, then works through it module by module. Behaviour is held by tests before anything moves, and a module that cannot be held is left alone and reported.
+
 **The right model for each job.** Haiku reads. Sonnet builds, researches and reviews. You choose the lead.
 
 **Long jobs without babysitting.** `jobwait` watches a local or remote job outside the model and wakes the session once, when the job is done, failed or stalled.

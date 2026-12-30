@@ -21,7 +21,12 @@ Keep each fact in one file and link to it from the others. Use the project's own
 
 The brief is the Agent prompt, so it needs no file. Write a shared brief file only when several workers need the same long rules.
 
-`HANDOFF.md` sits at the root of the main repository, unless `handoff` in `~/.claude/omc-slim.json` names another path for this project. It is loaded at session start and after compaction. Create it now if it is missing, with these headings:
+`HANDOFF.md` sits at the root of the main repository, unless `handoff` in `~/.claude/omc-slim.json` names another path for this project. It is loaded at session start and after compaction. It should have the headings below.
+
+- **Missing:** look first for the state of the project elsewhere, such as in a plan, notes, a TODO list or the last commits. Then create it from what you found. Mark what you could not confirm as unverified, and ask the user for the goal when no source states it.
+- **There, in another form:** its content belongs to the user. Before the first worker, tell the user and rewrite it in place. Carry over every open point, decision and trap, and move finished history to `decisions/`. If git does not hold the current text, save a copy beside it first. When people or tools depend on its form, leave it alone, and ask the user for another path to set as `handoff`.
+
+The headings:
 
     # <mission>
     Updated: <time>
