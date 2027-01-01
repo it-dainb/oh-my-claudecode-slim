@@ -7,6 +7,7 @@ from mission.handoff import handoff
 from mission.loops import brief
 from mission.session.rules import RULES
 from mission.stage import standing, text
+from plugin_link import refresh
 from project import ConfigBroken, project
 from state import STATE, StateFile, session_file
 from subagent_model import subagent_model
@@ -19,6 +20,7 @@ def session(call: HookInput) -> None:
     # A session started with --agent already has a role, so it is not the lead.
     if call.agent_type:
         return
+    refresh()
     pin = session_file(call.session, StateFile.HANDOFF)
     if not call.compacted:  # After a compaction the current directory may have moved.
         pin.unlink(missing_ok=True)

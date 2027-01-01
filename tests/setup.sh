@@ -15,14 +15,21 @@ cat > "$f" <<'J'
  "hooks": {"PreToolUse": [{"matcher": "Agent", "hooks": [{"type": "command", "command": "jq '{updatedInput:{effort:1}}'"}]}]}}
 J
 echo 'Use oh-my-claudecode agents' > "$t/cc/CLAUDE.md"; chmod 640 "$f"; cp "$f" "$t/old"
-run; [ $x = 0 ]; for w in agents-own 'agents-sonnet is set' 'every agent runs on sonnet' other-plugin ponytail compact headless 'sets the effort' 'Your CLAUDE.md' 'status line' 'Nothing was changed'; do has "$w"; done
+run; [ $x = 0 ]; for w in agents-own 'agents-sonnet is set' 'every agent runs on sonnet' other-plugin ponytail compact headless 'hud: set statusLine' 'It replaces the one of oh-my' 'sets the effort' 'Your CLAUDE.md' 'status line' 'Nothing was changed'; do has "$w"; done
 hasnt s3cret; hasnt agents-sonnet:; cmp "$f" "$t/old"; [ "$(ls "$t/cc" | wc -l)" = 2 ]
 # Only the approved changes are made. Everything else, the file mode and a backup stay.
 run apply agents-own ponytail; [ $x = 0 ]; has 'remove env.CLAUDE_CODE_SUBAGENT_MODEL_FORCE'; hasnt s3cret
 is '"CLAUDE_CODE_SUBAGENT_MODEL_FORCE" not in d["env"] and d["env"]["MY_TOKEN"]=="s3cret" and d["env"]["PONYTAIL_SUBAGENT_MATCHER"]=="^(?!omc-slim:)" and d["theme"]=="dünkel" and d["enabledPlugins"]["oh-my-claudecode@omc"] and "autoCompactWindow" not in d and d["hooks"]'
 [ "$(stat -c %a "$f")" = 640 ]; cmp "$t"/cc/settings.json.before-omc-slim-* "$t/old"; grep -q dünkel "$f"
 run apply agents-own; has 'Already set'; [ "$(ls "$t/cc" | wc -l)" = 3 ]
-run apply other-plugin compact headless lead-opus; is 'd["enabledPlugins"]=={"oh-my-claudecode@omc":False,"ponytail@ponytail":True,"other@x":True} and d["autoCompactWindow"]==250000'; run; has 'Nothing to change'
+run apply other-plugin compact headless lead-opus hud; is 'd["enabledPlugins"]=={"oh-my-claudecode@omc":False,"ponytail@ponytail":True,"other@x":True} and d["autoCompactWindow"]==250000'; run; has 'Nothing to change'
+# The status line: the link works, a hidden own one is named as such, and a changed interval stays.
+[ "$(readlink "$t/cc/omc-slim-plugin")" = "$here" ]; is 'set(d["statusLine"])=={"type","command","refreshInterval"}'
+sl() { python3 -c "import json; print(json.load(open('$f'))['statusLine']['command'])" > "$t/sl"; }; sl; echo '{"session_id":"x","cwd":"'"$t"'"}' | bash "$t/sl" | grep -qF "$(basename "$t")"
+sed -i 's/"refreshInterval": 10/"refreshInterval": 30/' "$f"; run; hasnt hud:
+rm "$t/cc/omc-slim-plugin"; run; has 'repairs the link'; run apply hud; [ -e "$t/cc/omc-slim-plugin/bin/slim-hud" ]; is 'd["statusLine"]["refreshInterval"]==30'   # a missing link is repaired
+echo '{"statusLine": {"type": "command", "command": "mine --key s3cret", "padding": 2}}' > "$f"; run; has 'STATUS LINE OF YOUR OWN'; hasnt s3cret; run apply hud; hasnt s3cret; is '"padding" not in d["statusLine"]'
+rm "$t/cc/omc-slim-plugin"; mkdir "$t/cc/omc-slim-plugin"; echo '{}' > "$f"; run apply hud; [ $x = 1 ]; has 'Nothing was changed'; is 'd=={}'; rmdir "$t/cc/omc-slim-plugin"; echo mine > "$t/cc/omc-slim-plugin"; run apply hud; [ $x = 1 ]; [ "$(cat "$t/cc/omc-slim-plugin")" = mine ]; rm "$t/cc/omc-slim-plugin"; ! ls "$t/cc" | grep -q omc-slim-plugin
 # A smaller window of the user stays. Broken or odd files are refused untouched. A link stays a link.
 echo '{"autoCompactWindow": 200000}' > "$f"; run; hasnt compact:; has agents-own:
 for bad in '{"env": ' '[]' '{"env": [1]}'; do echo "$bad" > "$f"; cp "$f" "$t/old"; run apply agents-own; [ $x = 1 ]; has 'Nothing was changed'; hasnt Traceback; cmp "$f" "$t/old"; done

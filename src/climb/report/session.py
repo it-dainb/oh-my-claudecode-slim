@@ -1,9 +1,9 @@
 """Short answers for the session hooks, over all climbs of a project."""
 import json, sys, time
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 
 from climb.ledger import ClimbName, Damaged, failures, home, lessons, load, paused, standing
-from climb.report.state import state, steps
+from climb.report.state import ClimbState, state, steps
 from climb.report.status import Progress, quietly
 from climb.scoring import mean
 from slim_folder import Unusable
@@ -12,14 +12,17 @@ from state import SessionId
 RECENT = 14 * 86400  # seconds
 
 
-def hold(session: SessionId) -> None:
-    """Print one JSON object per climb that this session drives. Edits after DONE are new work.
-    A recent ledger that cannot be read gives an error after the other lines."""
+@dataclass(frozen=True)
+class Driven:
+    climbs: list[ClimbState]
+    broken: list[str]       # recent ledgers that cannot be read
+
+
+def driven(session: SessionId) -> Driven:
+    """The climbs whose last step came from this session. Raises Unusable when no climb can run here."""
+    climbs: list[ClimbState] = []
     broken: list[str] = []
-    try:
-        ledgers = sorted(home().glob("*/ledger.jsonl"))
-    except Unusable:  # Then no climb can run here, and `climb brief` has said why.
-        return
+    ledgers = sorted(home().glob("*/ledger.jsonl"))
     for f in ledgers:
         try:
             stored = load(f.parent)
@@ -28,9 +31,21 @@ def hold(session: SessionId) -> None:
                 broken.append(f"The ledger {f} cannot be read, so its loop may be unfinished: {e}")
             continue
         if session and steps(stored.rows)[-1].session == session:
-            print(json.dumps(asdict(state(ClimbName(f.parent.name), stored))))
-    if broken:
-        sys.exit("\n".join(broken))
+            climbs.append(state(ClimbName(f.parent.name), stored))
+    return Driven(climbs, broken)
+
+
+def hold(session: SessionId) -> None:
+    """Print one JSON object per climb that this session drives. Edits after DONE are new work.
+    A recent ledger that cannot be read gives an error after the other lines."""
+    try:
+        found = driven(session)
+    except Unusable:  # `climb brief` has said why.
+        return
+    for c in found.climbs:
+        print(json.dumps(asdict(c)))
+    if found.broken:
+        sys.exit("\n".join(found.broken))
 
 
 def brief() -> None:

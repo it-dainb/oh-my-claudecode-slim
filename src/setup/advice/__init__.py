@@ -1,7 +1,7 @@
 """The rules: which settings work against omc-slim, and which ones save cost. One file per plugin."""
 from collections.abc import Mapping
 
-from setup.advice import cache_tax, claude_code, lead, oh_my_claudecode, ponytail, subagents
+from setup.advice import cache_tax, claude_code, hud, lead, oh_my_claudecode, ponytail, subagents
 from setup.advice.change import Change, Pair, Remove, Topic, Weight
 from setup.settings import Json
 
@@ -12,7 +12,7 @@ PAIRS = (Pair(Topic.AGENTS_OWN, Topic.AGENTS_SONNET), Pair(Topic.LEAD_OPUS, Topi
 
 def advice(data: Json) -> list[Change]:
     """Every change that would still make a difference."""
-    return [c for part in (claude_code, oh_my_claudecode, ponytail, cache_tax, subagents, lead) for c in part.changes(data)]
+    return [c for part in (claude_code, oh_my_claudecode, ponytail, cache_tax, subagents, lead, hud) for c in part.changes(data)]
 
 
 def chosen(data: Json, pair: Pair) -> Topic | None:

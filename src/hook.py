@@ -8,6 +8,7 @@ from record import value
 from state import Session, SessionId
 
 AgentId = NewType("AgentId", str)
+PromptId = NewType("PromptId", str)    # one message of the user, empty before the first
 AgentType = NewType("AgentType", str)  # an open set, because users add their own agents
 PREFIX = "omc-slim:"
 
@@ -77,6 +78,7 @@ class SkillCall:
 class HookInput:
     session: Session
     event: ClaudeEvent
+    prompt: PromptId
     agent_id: AgentId
     agent_type: AgentType  # empty for the lead
     compacted: bool        # the session goes on after a compaction
@@ -91,6 +93,7 @@ def parse(raw: dict[str, Any]) -> HookInput:
     return HookInput(
         session=Session(SessionId(value(str, raw["session_id"])), Path(raw["cwd"])),
         event=ClaudeEvent(raw["hook_event_name"]),
+        prompt=PromptId(text(raw, "prompt_id")),
         agent_id=AgentId(text(raw, "agent_id")),
         agent_type=AgentType(text(raw, "agent_type")),
         compacted=raw.get("source") not in {s.value for s in NewStart},

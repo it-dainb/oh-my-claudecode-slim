@@ -10,6 +10,7 @@ from mission.stop.block import Block
 from mission.stop.climbs import look
 from notice import Answer, Notice, answer
 from state import Session, StateFile, session_file
+from turn import TurnEnd, ended_turn
 
 
 def hold(call: HookInput) -> None:
@@ -18,7 +19,7 @@ def hold(call: HookInput) -> None:
     notices = align(call.session, now, written(call.session, now) or agreement(call.last_message, whole=True)) if now else []
     climbs = look(call.session, bool(jobs))
     if jobs:
-        return end(call.session, [*notices, *climbs.notices, *([waiting(now, jobs)] if now else [])], jobs)
+        return end(call, [*notices, *climbs.notices, *([waiting(now, jobs)] if now else [])], jobs)
     if climbs.block and new(call.session, StateFile.STOPPED_CLIMB, climbs.block):
         return answer(Answer(tell(call.session, notices, []), send_back=climbs.block.reason))
     if now:
@@ -27,15 +28,17 @@ def hold(call: HookInput) -> None:
         if where.missing and not where.paused and not where.user_turn and new(call.session, StateFile.STOPPED_MISSION, block):
             return answer(Answer(tell(call.session, notices, []), send_back=block.reason))
         last = needs_user(now, where) if where.stage is not Stage.DONE or where.paused else done(now, where)
-        end(call.session, [*notices, *climbs.notices, last], [])
+        end(call, [*notices, *climbs.notices, last], [])
         if where.stage is Stage.DONE and not where.paused:
             add(call.session, Closed())
         return
-    end(call.session, climbs.notices, [])
+    end(call, climbs.notices, [])
 
 
-def end(session: Session, notices: list[Notice], jobs: list[Job]) -> None:
-    answer(Answer(tell(session, notices, jobs)))
+def end(call: HookInput, notices: list[Notice], jobs: list[Job]) -> None:
+    told = tell(call.session, notices, jobs)
+    ended_turn(call.session, TurnEnd(call.prompt, bool(jobs), [n.name for n in told]))
+    answer(Answer(told))
 
 
 def new(session: Session, kind: StateFile, block: Block) -> bool:

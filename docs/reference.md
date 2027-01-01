@@ -18,7 +18,7 @@ Settings, code layout, limits and tests. The [README](../README.md) explains wha
 - **`/omc-slim:mission`:** the working rules for the lead.
 - **`/omc-slim:climb` and `climb`:** loops that improve a score or bring failures to zero, for software and for AI. The command locks the evaluation, saves every version, rejects gains below noise or from one group, and reports unseen scores. Unfinished climbs, failed ideas and lessons are loaded at session start and after compaction.
 - **`/omc-slim:refactor [path]`:** brings a whole project or one path to the code structure principle. It needs one approval, keeps its list in `plan.md`, and can go on in a later session.
-- **`/omc-slim:setup` and `slim-setup`:** show which user settings work against omc-slim or cost more than needed, and change the approved ones after a backup. They set the model of the main session and of the subagents only when the user picks one, and never touch permissions, tokens or looks.
+- **`/omc-slim:setup` and `slim-setup`:** show which user settings work against omc-slim or cost more than needed, and change the approved ones after a backup. They set the model of the main session and of the subagents only when the user picks one, and replace the status line only on request. They never touch permissions or tokens.
 
 ## Notices
 
@@ -35,6 +35,24 @@ Hooks write these, not the model. The same state is shown once.
 NEEDS YOU and DONE also send a desktop notification (OSC 777) and a bell. Whether you see or hear them depends on your terminal.
 
 `mission status` shows where the open mission stands and the newest log line of each job that `jobwait --log` watches. `mission status ID` shows another mission, and `mission list` shows all of the project. Type `! mission status` to run it without the model.
+
+## Status line
+
+`/omc-slim:setup` offers it as `hud`. It reads what Claude Code gives a status line and the records in `.slim/`, uses no model, and runs every 10 seconds.
+
+    shop main · Opus 5.6 medium · ctx 110K/250K 44% · 5h 83% resets 58m · week 27%
+    Add currencies · m-20270102-1 · RUNNING · 2 of 3 agents back · 14m
+    ! 5h limit full in about 50m at this pace, 8m before the reset
+
+| Row | Shows |
+|---|---|
+| Always | Folder and branch, model and effort, context against the size at which Claude Code compacts, plan limits. Without plan limits the cost of the session at list price |
+| With a mission or climb of this session | Its state. WORKING means that the turn has not ended. DONE goes away with your next message |
+| Warning | A limit that ends before its reset, from 50% used and at the average pace since its start. Context from 85%. A cache of 50K tokens or more that has expired, or with a lifetime of one hour expires within 10 minutes |
+
+It counts the workers and reviewers of omc-slim only. After you interrupt a turn it shows WORKING until the next turn ends, because Claude Code runs no hook then. A status line in the settings of a project wins over this one.
+
+The settings name the link `omc-slim-plugin` in `~/.claude`. The first session after an update points it to the new version. When the status line is empty, `/omc-slim:setup` finds a missing link and repairs it. To remove the status line, delete `statusLine` from `~/.claude/settings.json`, then the link. Do that before you uninstall the plugin.
 
 ## Setup
 
@@ -65,12 +83,16 @@ With cache-tax installed, give it the prices of the 5.6 models. Version 2.6.3 la
 
     src/climb/        improvement loops: command, loop, scoring, ledger, locks, changes, report
     src/mission/      the lead: session, opening, align, launch, handoff, facts, stage, evidence, stop, notices, history
+    src/hud/          the status line: reading, always, work, warnings, layout
     src/notice/       what the user reads: text, alert, and showing each state once
     src/slim_folder.py  the folder .slim of a project
     src/versions/     saves the files as a git commit without touching the branch
     src/worker/       one worker: changes, callers, finish
     src/structure/    the code structure principle
-    src/setup/        fits the settings of the user: advice, settings, location, command (arguments, show, apply, check)
+    src/setup/        fits the settings of the user: advice, settings, command (arguments, show, apply, check)
+    src/claude_home.py  where Claude Code keeps the files of the user
+    src/plugin_link.py  the link that the status line starts from
+    src/turn.py       how the last turn of a session ended
     src/hook.py       turns the input of a hook into types
     src/record.py     turns raw data into typed records and refuses what does not fit
     src/project.py    settings of a project

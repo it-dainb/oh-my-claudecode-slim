@@ -2,7 +2,7 @@
 import os
 
 from setup.advice import PAIRS, Weight, advice, chosen, notes, subagents
-from setup.location import HOME, SETTINGS
+from claude_home import HOME, SETTINGS
 from setup.settings import load
 
 
@@ -12,7 +12,7 @@ def show() -> None:
     settled = {now: pair.one if now is pair.other else pair.other for pair in PAIRS if (now := chosen(data, pair))}
     todo = [c for c in advice(data) if c.topic not in settled.values()]
     print(f"Settings: {SETTINGS}\nSubagents now: {subagents.now(data)}.")
-    for weight, title in ((Weight.CONFLICT, "Works against omc-slim:"), (Weight.AGENTS, "Model of the subagents, pick one:"), (Weight.LEAD, "Main session, pick one:"), (Weight.OPTION, "Your choice:")):
+    for weight, title in ((Weight.CONFLICT, "Works against omc-slim:"), (Weight.AGENTS, "Model of the subagents, pick one:"), (Weight.LEAD, "Main session, pick one:"), (Weight.SCREEN, "Status line:"), (Weight.OPTION, "Your choice:")):
         if found := [c for c in todo if c.weight is weight]:
             print("\n" + title)
         for c in found:

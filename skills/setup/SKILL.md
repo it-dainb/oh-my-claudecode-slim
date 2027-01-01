@@ -16,6 +16,7 @@ disable-model-invocation: true
      - Or leave it as it is.
      - Recommend `agents-own`, unless the user wants no Haiku or has agents pinned to Opus.
    - Always ask about the main session as a question of its own: `lead-opus`, `lead-sonnet`, or leave it as it is. It changes the default for every project.
+   - Ask about `hud`, the status line of omc-slim, as a question of its own. Say first when it replaces a status line of the user's own. Recommend it when there is none or the one of oh-my-claudecode.
    - `warm-prices` writes list prices. When the user pays other rates, they set their own in the options of cache-tax.
 3. Run `slim-setup apply TOPIC...` with the approved topics only. Tell the user where the backup is.
 4. For the points to look at, such as old instructions in CLAUDE.md, quote the lines and propose the edit. Change them only after a yes.

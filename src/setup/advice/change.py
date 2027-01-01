@@ -1,5 +1,5 @@
 """One proposed change of a setting, and how it is made."""
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from enum import Enum
 from typing import Any, NewType
 
@@ -29,13 +29,26 @@ class Topic(Enum):
     AGENTS_SONNET = "agents-sonnet"
     LEAD_OPUS = "lead-opus"
     LEAD_SONNET = "lead-sonnet"
+    HUD = "hud"
 
 
 class Weight(Enum):
     CONFLICT = "conflict"   # omc-slim does not work as intended without it
     LEAD = "lead"           # one of several ways to start the main session
     AGENTS = "agents"       # one of two ways to choose the model of the subagents
+    SCREEN = "screen"       # what the user sees
     OPTION = "option"       # a choice with a cost of its own
+
+
+@dataclass(frozen=True)
+class StatusLine:
+    """The names are those of Claude Code."""
+    command: str
+    refreshInterval: int    # seconds
+    type: str = "command"
+
+    def __repr__(self) -> str:
+        return f"`{self.command}` every {self.refreshInterval} s"
 
 
 class Remove(Enum):
@@ -55,7 +68,7 @@ class Change:
     topic: Topic
     weight: Weight
     path: tuple[str, ...]
-    new: str | int | bool | Remove
+    new: str | int | bool | StatusLine | Remove
     why: str
 
     def __str__(self) -> str:
@@ -71,7 +84,7 @@ class Change:
         if isinstance(self.new, Remove):
             at.pop(key, None)
         else:
-            at[key] = self.new
+            at[key] = asdict(self.new) if isinstance(self.new, StatusLine) else self.new
 
 
 def section(data: Json, name: str) -> dict[str, Any]:

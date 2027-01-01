@@ -35,7 +35,7 @@ Then give it a goal:
 
 **A goal you have seen.** Clear requests start at once. Partly clear ones get at most three questions, each with a recommended answer. Without a goal you get options, not code. A worker cannot start before the goal is written down.
 
-**Status without asking.** Each mission has an ID and tells you in a few lines where it stands. Your terminal rings only when it needs you or is done. `! mission status` shows the newest log line of each running job.
+**Status without asking.** Each mission has an ID and tells you in a few lines where it stands. Your terminal rings only when it needs you or is done. `! mission status` shows the newest log line of each running job. An optional status line shows your plan limits, the context and the mission at all times, and warns you when a limit or the context runs out soon, or a large cache expires.
 
 **A fresh pair of eyes.** The reviewer starts without the history of the work and reads the whole change. Workers do one task each, and a brief without a goal and a finish line is refused.
 
