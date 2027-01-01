@@ -11,6 +11,12 @@ git commit -qam x3; hook start; sed -i 's/x \* 3/x * 2/' a.py; code hook stop; [
 code hook stop; [ $c = 0 ]                                                        # passes once confirmed and green
 hook start; sed -i 's/x \* 2/x * 5/' a.py; git commit -qam w; code hook stop; [ $c = 2 ]      # committed work is still checked
 git worktree add -q "$t/wt"; hook start "$t/wt"; echo 'y = 1' > "$t/wt/n.py"; code hook stop "$t/wt"; [ $c = 2 ]  # worktree uses main config
+# A worker in a worktree of a submodule gets the check of the submodule, not that of the repository around it.
+git -c protocol.file.allow=always submodule --quiet add "$r" sub; git -C sub worktree add -q "$t/ws"; echo "{\"$r\":{\"check\":\"true\"},\"$r/sub\":{\"check\":\"echo own; false\"}}" > "$t/c.json"
+hook start "$t/ws"; echo 'z = 1' > "$t/ws/m.py"; code hook stop "$t/ws"; [ $c = 2 ]; grep -q '^own' "$t/err"
+# Without an entry of its own, a submodule follows the repository around it, also in a worktree of that repository.
+git commit -qm sub; git worktree add -q "$t/wr"; git -C "$t/wr" -c protocol.file.allow=always submodule --quiet update --init; echo "{\"$r\":{\"check\":\"echo outer; false\"}}" > "$t/c.json"
+hook start "$t/wr/sub"; echo 'z = 1' > "$t/wr/sub/m.py"; code hook stop "$t/wr/sub"; [ $c = 2 ]; grep -q '^outer' "$t/err"
 # Untracked files, methods, new functions, odd git config, a repo with no commits, a broken config.
 n=$t/new; mkdir "$n"; cd "$n"; git init -q; echo "{\"$n\":{\"check\":\"false\"}}" > "$t/c.json"; echo 1 > u; hook start "$n"; echo 22 > u; code hook stop "$n"; [ $c = 2 ]
 echo '{}' > "$t/c.json"; git config color.ui always; git config diff.external /bin/true

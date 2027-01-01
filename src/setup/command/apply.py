@@ -2,7 +2,8 @@
 import os
 
 from setup.advice import Change, Topic, advice, subagents
-from setup.settings import SETTINGS, Json, load, update
+from setup.location import SETTINGS
+from setup.settings import Json, load, update
 
 
 def apply(topics: set[Topic]) -> None:

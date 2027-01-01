@@ -1,4 +1,4 @@
-"""Finds the settings of the user. Reads and writes one JSON file of the user, with a backup and without a half-written state."""
+"""Reads and writes one JSON file of the user, with a backup and without a half-written state."""
 import json, os, shutil, tempfile, time
 from collections.abc import Callable
 from pathlib import Path
@@ -7,8 +7,6 @@ from typing import Any, NewType
 from record import Mismatch, value
 
 Json = NewType("Json", dict[str, Any])  # the whole file, with keys that omc-slim does not know
-HOME = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
-SETTINGS = HOME / "settings.json"
 
 
 class Unreadable(Exception):

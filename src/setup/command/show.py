@@ -2,7 +2,8 @@
 import os
 
 from setup.advice import PAIRS, Weight, advice, chosen, notes, subagents
-from setup.settings import HOME, SETTINGS, load
+from setup.location import HOME, SETTINGS
+from setup.settings import load
 
 
 def show() -> None:

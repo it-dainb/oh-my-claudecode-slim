@@ -52,5 +52,9 @@ c '{"prices": "{broken"}'; run; hasnt warm-prices; echo '{"enabledPlugins": {"ca
 # The check goes to the main repository, also from a worktree, and keeps other entries.
 f=$t/c.json; git init -q "$t/p"; git -C "$t/p" -c user.name=t -c user.email=t@t commit -q --allow-empty -m i; git -C "$t/p" worktree add -q "$t/w"
 echo '{"/x": {"check": "a"}}' > "$f"; cd "$t/w"; run check 'pytest -q'; [ $x = 0 ]; is "d=={'/x':{'check':'a'},'$t/p':{'check':'pytest -q'}}"
+# A submodule has an entry of its own, also from one of its worktrees.
+git -C "$t/p" -c protocol.file.allow=always submodule --quiet add "$t/p" one; git -C "$t/p" -c protocol.file.allow=always submodule --quiet add "$t/p" two; git -C "$t/p/two" worktree add -q "$t/w2"
+echo '{}' > "$f"; cd "$t/p/one"; run check ' a '; cd "$t/w2"; run check b; is "d=={'$t/p/one':{'check':'a'},'$t/p/two':{'check':'b'}}"
+echo '{}' > "$f"; printf '[safe]\nbareRepository = explicit\n' > "$t/.gitconfig"; cd "$t/p/one"; run check a; mkdir "$t/else"; git -C "$t/p" config core.worktree "$t/else"; cd "$t/w"; run check c; is "d=={'$t/p/one':{'check':'a'},'$t/p':{'check':'c'}}"
 cd "$t"; run check true; [ $x = 1 ]; has 'git repository'
 echo "setup checks passed"

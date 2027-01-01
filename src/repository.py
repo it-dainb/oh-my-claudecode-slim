@@ -20,7 +20,17 @@ def git(cwd: str | Path, *args: str, must: bool = False) -> str:
     return r.stdout.rstrip("\n") if r.returncode == 0 else ""
 
 
+def git_folder(cwd: Path) -> Path | None:
+    """The git folder that all worktrees of a repository share. None outside git."""
+    common = git(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    return Path(common).resolve() if common else None
+
+
 def main_repository(cwd: Path) -> Path | None:
     """The folder of the repository that CWD belongs to, also from a worktree. None outside git."""
-    common = git(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir")
-    return Path(common).resolve().parent if common else None
+    common = git_folder(cwd)
+    if not common:
+        return None
+    # The git folder of a submodule lies inside the outer repository and names the folder of the submodule.
+    own = "" if common.name == ".git" else git(cwd, f"--git-dir={common}", "config", "core.worktree")
+    return (common / own).resolve() if own else common.parent
