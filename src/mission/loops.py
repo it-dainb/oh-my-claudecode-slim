@@ -1,8 +1,10 @@
 """Asks climb about improvement loops. Climb runs in its own process, so that a broken ledger cannot stop a hook."""
-import subprocess, sys
+import json, subprocess, sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from climb.report import ClimbState
+from record import build
 from state import Session
 
 CLIMB = Path(__file__).resolve().parents[2] / "bin/climb"
@@ -14,9 +16,19 @@ class Answer:
     problem: str = ""   # what broke, while the text may still hold a part of the answer
 
 
-def unfinished(session: Session) -> Answer:
-    """One line per loop that this session must go on with. The line starts with the name of the loop."""
-    return ask(session.cwd, "hold", session.id)
+@dataclass(frozen=True)
+class Driven:
+    climbs: list[ClimbState]
+    problem: str
+
+
+def driven(session: Session) -> Driven:
+    """The loops whose last step came from this session."""
+    answer = ask(session.cwd, "hold", session.id)
+    try:
+        return Driven([build(ClimbState, json.loads(x)) for x in answer.text.splitlines()], answer.problem)
+    except ValueError as e:
+        return Driven([], answer.problem or str(e))
 
 
 def brief(cwd: Path) -> Answer:

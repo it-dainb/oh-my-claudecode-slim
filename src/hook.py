@@ -24,6 +24,7 @@ class Event(Enum):
     """What hooks/hooks.json asks for."""
     SESSION = "session"
     STRUCTURE = "structure"
+    OPEN = "open"
     LAUNCH = "launch"
     HOLD = "hold"
     WORKER_START = "start"
@@ -35,6 +36,7 @@ class Event(Enum):
 class ClaudeEvent(Enum):
     """Claude Code's own names. An answer must repeat the name."""
     SESSION_START = "SessionStart"
+    COMMAND = "UserPromptExpansion"  # the user typed a command
     BEFORE_TOOL = "PreToolUse"
     STOP = "Stop"
     AGENT_START = "SubagentStart"
@@ -57,14 +59,31 @@ class Launch:
 
 
 @dataclass(frozen=True)
+class Waiting:
+    """Something in the background that will wake the session."""
+    kind: str                # an open set of Claude Code
+    description: str
+    command: str             # empty for anything but a shell job
+
+
+@dataclass(frozen=True)
+class SkillCall:
+    """A skill that the user typed as a command, or that the model loads."""
+    name: str                # with the prefix of its plugin
+    arguments: str
+
+
+@dataclass(frozen=True)
 class HookInput:
     session: Session
     event: ClaudeEvent
     agent_id: AgentId
     agent_type: AgentType  # empty for the lead
     compacted: bool        # the session goes on after a compaction
-    waiting: bool          # something in the background will wake the session
+    waiting: tuple[Waiting, ...]
     launch: Launch
+    skill: SkillCall
+    last_message: str      # what the lead said at the end of its turn
 
 
 def parse(raw: dict[str, Any]) -> HookInput:
@@ -75,9 +94,17 @@ def parse(raw: dict[str, Any]) -> HookInput:
         agent_id=AgentId(text(raw, "agent_id")),
         agent_type=AgentType(text(raw, "agent_type")),
         compacted=raw.get("source") not in {s.value for s in NewStart},
-        waiting=bool(raw.get("background_tasks") or raw.get("session_crons")),
+        waiting=waits(raw),
         launch=Launch(slim_agent(text(tool, "subagent_type")), text(tool, "prompt"), bool(tool.get("name"))),
+        skill=SkillCall(text(raw, "command_name") or text(tool, "skill"), text(raw, "command_args") or text(tool, "args")),
+        last_message=text(raw, "last_assistant_message"),
     )
+
+
+def waits(raw: dict[str, Any]) -> tuple[Waiting, ...]:
+    tasks = [t if isinstance(t, dict) else {} for t in raw.get("background_tasks") or []]
+    return (*(Waiting(text(t, "type") or "background task", text(t, "description"), text(t, "command")) for t in tasks),
+            *(Waiting("scheduled wake-up", "", "") for _ in raw.get("session_crons") or []))
 
 
 def text(raw: dict[str, Any], key: str) -> str:

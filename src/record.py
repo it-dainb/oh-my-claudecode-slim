@@ -34,6 +34,8 @@ def value(kind: Any, raw: Any) -> Any:
     if get_origin(kind) is dict and isinstance(raw, dict):
         key, item = get_args(kind)
         return {value(key, k): value(item, v) for k, v in raw.items()}
+    if get_origin(kind) is list and isinstance(raw, list):
+        return [value(get_args(kind)[0], x) for x in raw]
     if isinstance(kind, type) and get_origin(kind) is None:
         if issubclass(kind, Enum):
             try:

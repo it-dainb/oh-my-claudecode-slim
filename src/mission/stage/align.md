@@ -1,0 +1,1 @@
+agree on the goal. Look at the project first, and ask only what it cannot answer and what would change the work. Then write `Goal:`, `Done when:`, `Not:` and `Assumed:` under `## Goal` of the handoff, or in your message for work without workers.

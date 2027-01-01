@@ -22,6 +22,7 @@ def session(call: HookInput) -> None:
     pin = session_file(call.session, StateFile.HANDOFF)
     if not call.compacted:  # After a compaction the current directory may have moved.
         pin.unlink(missing_ok=True)
+        session_file(call.session, StateFile.STARTED_IN).write_text(str(call.session.cwd))
     out = RULES
     f = handoff(call.session)
     try:

@@ -14,9 +14,9 @@ LATER = {
 
 def text(now: Standing) -> str:
     if now.stage is Stage.NONE:
-        return "No mission is open. It opens by itself when the first worker starts."
+        return "No mission is open. It opens with /omc-slim:mission or the first worker. `mission list` shows earlier ones."
     if now.stage is Stage.DONE:
-        return "Stage: done. Tell the user: " + " ".join(now.notes)
+        return "Stage: done. Tell the user: " + " ".join([*now.notes, *(f"Skipped {s.stage.value}: {s.why}." for s in now.skipped)])
     step = Path(__file__).with_name(now.stage.value + ".md").read_text().strip()
     after = f"\nThen, before you end your turn: {', then '.join(LATER[s] for s in now.later)}." if now.later else ""
     return f"Goal: {now.goal[:100]}\nStage: {now.stage.value}. {now.missing[:160]}\nNext: {step}{after}" + (f"\nPaused: {now.paused}" if now.paused else "")

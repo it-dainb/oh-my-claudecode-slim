@@ -1,4 +1,5 @@
 """The full status of one climb."""
+import contextlib, io
 from collections.abc import Sequence
 from enum import IntEnum
 
@@ -52,3 +53,8 @@ def report(name: ClimbName, goal: Goal, rows: list[Row], full: bool, files: Sequ
     if full and not reached:
         print("Next: sort the errors into classes, change one thing for the largest class, then run `climb try`.")
     return Progress.GO_ON
+
+
+def quietly(name: ClimbName, goal: Goal, rows: list[Row]) -> Progress:
+    with contextlib.redirect_stdout(io.StringIO()):
+        return report(name, goal, rows, False)

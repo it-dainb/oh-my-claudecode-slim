@@ -5,10 +5,13 @@ from enum import Enum
 from typing import NewType
 
 from hook import AgentId
+from mission.jobs import Job
+from notice import Status
 from repository import Root
 from shell import Command
 from versions import Commit
 
+MissionId = NewType("MissionId", str)      # m-DATE-N, which also names its file
 Fingerprint = NewType("Fingerprint", str)  # one exact state of the project files, empty when they could not be saved
 
 
@@ -19,6 +22,7 @@ class Role(Enum):
 
 class Stage(Enum):
     NONE = "none"          # no mission is open
+    ALIGN = "align"        # the goal is not agreed
     WORK = "work"
     CHECK = "check"
     REVIEW = "review"
@@ -46,8 +50,26 @@ class Fact:
 
 @dataclass(frozen=True, kw_only=True)
 class Opened(Fact):
-    root: Root
-    start: Commit          # the files before the first worker
+    root: Root             # empty without git
+    start: Commit          # the files at that time, empty when they could not be saved
+    title: str             # what the user typed, may be empty
+
+
+@dataclass(frozen=True, kw_only=True)
+class Aligned(Fact):
+    """The goal is recorded where the user can see it."""
+    goal: str
+    done_when: str
+    excluded: str
+    assumed: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class Noticed(Fact):
+    """What the user was shown."""
+    status: Status
+    text: str
+    jobs: list[Job]        # what the mission waited for at that time
 
 
 @dataclass(frozen=True, kw_only=True)

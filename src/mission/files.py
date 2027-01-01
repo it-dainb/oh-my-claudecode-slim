@@ -1,12 +1,20 @@
 """Tells which project files a mission changed, and names one exact state of them."""
 import hashlib, os, sys
+from enum import Enum
 from pathlib import Path
 
-from mission.facts import Fingerprint, mission, read
+from mission.facts import Fingerprint, Opened, mission
 from mission.handoff import handoff
-from repository import RepoFile, Root, git
+from repository import GitFailed, RepoFile, Root, git
 from state import Session
 from versions import Commit, save
+
+
+class Change(Enum):
+    """Whether project files differ from the start of the mission."""
+    NO = "no"
+    YES = "yes"
+    UNKNOWN = "unknown"    # without git, or when a version could not be saved
 
 
 def top(cwd: Path) -> Root:
@@ -15,12 +23,10 @@ def top(cwd: Path) -> Root:
 
 
 def mission_root(session: Session) -> Root:
-    """The root to check: that of the open mission, or of the current folder. Ends the program when the two differ."""
-    root, now = top(session.cwd), mission(read(session))
-    if not root:
-        sys.exit("This folder is not in a git repository, so the result cannot be tied to the files.")
+    """The root to check, empty without git: that of the open mission, or of the current folder. Ends the program when the two differ."""
+    root, now = top(session.cwd), mission(session)
     if now and now.opened.root != root:
-        sys.exit(f"This mission changes {now.opened.root}, so a result from {root} does not count. Run it there. If that folder is gone, run `mission skip check \"why\"`.")
+        sys.exit(f"This mission changes {now.opened.root or 'a folder without git'}, so a result from {root or session.cwd} does not count. Run it there. If that folder is gone, run `mission skip check \"why\"`.")
     return root
 
 
@@ -46,6 +52,16 @@ def changed(session: Session, root: Root, old: Commit, new: Commit) -> list[Repo
     """Raises GitFailed when a version is gone, so that no answer is never read as no change."""
     names = git(root, "diff", "--name-only", "--no-renames", "-z", old, new, must=True).split("\0")
     return [RepoFile(f) for f in names if f and not is_note(session, root, RepoFile(f))]
+
+
+def change(session: Session, opened: Opened, now: Commit) -> Change:
+    """Compares a saved version with the files at the start of the mission."""
+    if not (now and opened.start):
+        return Change.UNKNOWN
+    try:
+        return Change.YES if changed(session, opened.root, opened.start, now) else Change.NO
+    except GitFailed:
+        return Change.UNKNOWN
 
 
 def fingerprint(session: Session, root: Root, commit: Commit) -> Fingerprint:

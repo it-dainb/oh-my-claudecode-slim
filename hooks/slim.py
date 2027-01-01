@@ -6,7 +6,7 @@ sys.dont_write_bytecode = True  # The plugin folder stays as it was installed.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from console import accept_any_name
 from hook import Event, HookInput, parse
-from mission import Role, ended, hold, launch, session, started
+from mission import Role, ended, hold, launch, open_by_skill, session, started
 from structure import show
 from worker import start, stop
 
@@ -17,6 +17,8 @@ def handle(event: Event, call: HookInput) -> None:
             session(call)
         case Event.STRUCTURE:
             show(call)
+        case Event.OPEN:
+            open_by_skill(call)
         case Event.LAUNCH:
             launch(call)
         case Event.HOLD:

@@ -2,7 +2,7 @@
 import os, subprocess, sys, tempfile
 from pathlib import Path
 
-from mission.facts import Method, Proved, add, mission, read
+from mission.facts import Method, Proved, add, mission
 from mission.files import fingerprint, mission_root, saved
 from repository import RepoFile, Root, git
 from shell import Command, run
@@ -15,10 +15,12 @@ ADVICE = "Report the result as passed, unproven."
 def prove(session: Session, cmd: Command, paths: list[str], patch: str, links: list[str]) -> int:
     """Work in separate clones, so the project stays untouched. PATHS go back to their state before the mission, or PATCH breaks them."""
     root, here = mission_root(session), Path.cwd()
+    if not root:
+        sys.exit(f"This folder is not in a git repository, so there is no version without the change. {ADVICE}")
     now = saved(root)
     if not now:
         sys.exit("The files cannot be saved. New files may hold less than 100 MB.")
-    current = mission(read(session))
+    current = mission(session)
     start = (current.opened.start if current else Commit("")) or Commit(git(root, "rev-parse", "HEAD", must=True))
     names = [inside(root, here, p) for p in paths]
     same = [p for p in names if not git(root, "diff", "--name-only", start, now, "--", p, must=True)]

@@ -1,1 +1,1 @@
-record there the results, the decisions, the traps and the next step. Then report to the user, with every skipped step and what was not checked.
+record there the results, the decisions and the traps. Do the step under `## Next`, or empty that section when nothing is left of this goal. If the step belongs to the user or to another goal, run `mission pause "why"` or `mission skip close "why"`. Then report to the user, with every skipped step and what was not checked.

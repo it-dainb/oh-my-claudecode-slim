@@ -1,6 +1,6 @@
 """Records when workers and reviewers start and end."""
 from hook import AgentId
-from mission.facts import Asked, Checked, Ended, Role, Started, add, mission, read
+from mission.facts import Asked, Checked, Ended, Role, Started, add, mission
 from mission.files import fingerprint, saved
 from repository import Root
 from state import Session
@@ -14,7 +14,7 @@ def started(session: Session, agent: AgentId, role: Role) -> None:
 
 def ended(session: Session, agent: AgentId, role: Role, passed: Passed | None = None) -> None:
     """PASSED is the project check that the finish gate just ran without an error, if any."""
-    open_now = mission(read(session))
+    open_now = mission(session)
     root = open_now.opened.root if open_now else Root("")
     now = saved(root) if root and (role is Role.REVIEWER or passed) else Commit("")
     add(session, Ended(agent=agent, role=role, seen=now if role is Role.REVIEWER else Commit("")))

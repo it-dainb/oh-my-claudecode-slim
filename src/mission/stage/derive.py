@@ -1,16 +1,14 @@
 """Works out the stage of a mission from the facts and the files. Nothing stores a stage."""
 from dataclasses import dataclass
+from pathlib import Path
 
-from mission.facts import Briefed, Checked, Ended, Fact, Fingerprint, Opened, Paused, Role, Skipped, Stage, Started, mission, read
-from mission.files import changed, fingerprint, saved
-from mission.handoff import handoff
 from hook import AgentId
+from mission.facts import Aligned, Briefed, Checked, Ended, Fact, Fingerprint, Mission, Paused, Role, Skipped, Stage, Started, mission
+from mission.files import Change, change, fingerprint, saved
+from mission.handoff import handoff, next_step
+from mission.reports import RUNNING, first_reports
 from mission.stage.result import last_check, result
-from repository import GitFailed
 from state import Session
-from versions import Commit
-
-RUNNING = float("inf")
 
 
 @dataclass(frozen=True)
@@ -18,9 +16,12 @@ class Standing:
     stage: Stage
     goal: str = ""
     missing: str = ""             # the one fact that is still open
+    user_turn: bool = False       # what is missing may be an answer of the user, so the lead is not sent back
     later: tuple[Stage, ...] = () # what will be open after that
     notes: tuple[str, ...] = ()   # what the user must know about the result
+    skipped: tuple[Skipped, ...] = ()
     paused: str = ""              # the reason, empty when not paused
+    next: str = ""                # the next step in the handoff
     key: str = ""                 # changes with every new fact
 
 
@@ -29,33 +30,48 @@ class Step:
     """The stage that is open now."""
     stage: Stage
     missing: str = ""             # the fact that is still open, empty when nothing is
+    user_turn: bool = False
 
 
 @dataclass(frozen=True)
 class Evidence:
     """All that decides the stage."""
-    session: Session
     facts: list[Fact]
-    workers: dict[AgentId, float]     # the first report of each, later rounds of the same agent are fixes
-    changed: bool                 # project files differ from the start, or nobody can tell
-    files: Fingerprint
-    skipped: dict[Stage, str]
+    workers: dict[AgentId, float] # the first report of each
+    change: Change
+    check: Checked | None         # the newest one that saw exactly these files
+    skipped: dict[Stage, Skipped]
+    settled: bool                 # a goal was recorded
+    note: Path                    # the handoff
+    written: float                # when, or 0 without one
+    next: str                     # its next step, empty when it was not written during the mission
+
+    @property
+    def touched(self) -> bool:
+        """Work that nobody can rule out counts as a change, but questions before a goal do not."""
+        return self.change is Change.YES or self.change is Change.UNKNOWN and (bool(self.workers) or self.settled)
 
 
 def standing(session: Session) -> Standing:
-    open_now = mission(read(session))
-    if not open_now or not (workers := first_reports(open_now.facts, Role.WORKER)):
-        return Standing(Stage.NONE)
-    opened, facts = open_now.opened, open_now.facts
-    now = saved(opened.root)
-    e = Evidence(session, facts, workers, differs(session, opened, now),
-                 fingerprint(session, opened.root, now), {f.stage: f.why for f in facts if isinstance(f, Skipped)})
+    now = mission(session)
+    return stand(session, now) if now else Standing(Stage.NONE)
+
+
+def stand(session: Session, now: Mission) -> Standing:
+    opened, facts = now.opened, now.facts
+    files = saved(opened.root)
+    seen = fingerprint(session, opened.root, files)
+    note = handoff(session)
+    written = note.stat().st_mtime if note.is_file() else 0
+    e = Evidence(facts, first_reports(facts, Role.WORKER), change(session, opened, files), last_check(facts, seen, bool(opened.root)),
+                 {f.stage: f for f in facts if isinstance(f, Skipped)}, now.settled, note, written,
+                 next_step(note.read_text(errors="replace")) if written > opened.at else "")
     step = open_step(e)
     goals = [f.goal for f in facts if isinstance(f, Briefed)]
-    goal = goals[0] + (f" (and {len(goals) - 1} more)" if len(goals) > 1 else "") if goals else ""
-    last = facts[-1]
-    return Standing(step.stage, goal, step.missing, later(e, step.stage), result(session, opened.root, facts, e.changed, e.files, now, e.skipped),
-                    last.why if isinstance(last, Paused) else "", f"{opened.at} {len(facts)} {step.stage.value}")
+    goal = goals[0] + (f" (and {len(goals) - 1} more)" if len(goals) > 1 else "") if goals else now.title
+    last = next((f for f in reversed(facts) if not isinstance(f, Aligned)), opened)  # A hook may add the goal after a pause.
+    return Standing(step.stage, goal, step.missing, step.user_turn, later(e, step.stage), result(session, opened.root, facts, e.change, e.check, files),
+                    tuple(e.skipped.values()), last.why if isinstance(last, Paused) else "", e.next, f"{opened.at} {len(facts)} {step.stage.value}")
 
 
 def later(e: Evidence, now: Stage) -> tuple[Stage, ...]:
@@ -63,44 +79,30 @@ def later(e: Evidence, now: Stage) -> tuple[Stage, ...]:
     order = (Stage.WORK, Stage.CHECK, Stage.REVIEW, Stage.CLOSE)
     if now not in order or len(e.workers) < 2:
         return ()
-    return tuple(s for s in order[order.index(now) + 1:] if s not in e.skipped and (e.changed or s is Stage.CLOSE) and not (s is Stage.REVIEW and reviewed(e)))
-
-
-def differs(session: Session, opened: Opened, now: Commit) -> bool:
-    """True when project files changed since the start, or when nobody can tell."""
-    try:
-        return not (now and opened.start) or bool(changed(session, opened.root, opened.start, now))
-    except GitFailed:
-        return True
-
-
-def first_reports(facts: list[Fact], role: Role) -> dict[AgentId, float]:
-    """Each agent of this role that started, with the time of its first report, or RUNNING."""
-    out = {f.agent: RUNNING for f in facts if isinstance(f, Started) and f.role is role}
-    for f in reversed(facts):
-        if isinstance(f, Ended) and f.role is role:
-            out[f.agent] = f.at
-    return out
+    return tuple(s for s in order[order.index(now) + 1:] if s not in e.skipped and (e.touched or s is Stage.CLOSE) and not (s is Stage.REVIEW and reviewed(e)))
 
 
 def open_step(e: Evidence) -> Step:
-    """The first stage whose fact is missing, and that fact. One worker needs a check only. Unchanged files need neither check nor review."""
+    """The first stage whose fact is missing, and that fact. Only two or more workers need a review. Unchanged files need neither check nor review."""
     running = sum(t == RUNNING for t in e.workers.values())
     if running and Stage.WORK not in e.skipped:
         return Step(Stage.WORK, f"{running} worker(s) started and never reported.")
-    check = last_check(e.facts, e.files)
-    if e.changed and Stage.CHECK not in e.skipped and (not check or check.exit_code):
-        if check:
-            return Step(Stage.CHECK, f"`{check.command}` failed with exit {check.exit_code} on these files.")
+    if Stage.CHECK not in e.skipped and e.check and e.check.exit_code:
+        return Step(Stage.CHECK, f"`{e.check.command}` failed with exit {e.check.exit_code} on these files.")
+    if Stage.CHECK not in e.skipped and e.touched and not e.check:
         old = any(isinstance(f, Checked) for f in e.facts)
         return Step(Stage.CHECK, "Files changed after the last check." if old else "No check has passed on these files.")
-    if len(e.workers) < 2:
-        return Step(Stage.DONE)
-    if e.changed and Stage.REVIEW not in e.skipped and not reviewed(e):
-        return Step(Stage.REVIEW, "No reviewer has seen the finished work of all workers.")
-    note, last = handoff(e.session), max(f.at for f in e.facts if isinstance(f, (Started, Ended)))
-    if Stage.CLOSE not in e.skipped and (note.stat().st_mtime if note.is_file() else 0) < last:
-        return Step(Stage.CLOSE, f"{note} is older than the last report.")
+    if len(e.workers) > 1:
+        if e.touched and Stage.REVIEW not in e.skipped and not reviewed(e):
+            return Step(Stage.REVIEW, "No reviewer has seen the finished work of all workers.")
+        if Stage.CLOSE not in e.skipped and e.written < max(f.at for f in e.facts if isinstance(f, (Started, Ended))):
+            return Step(Stage.CLOSE, f"{e.note} is older than the last report.")
+    if not e.check and Stage.CHECK not in e.skipped:
+        if not e.settled and not e.workers:
+            return Step(Stage.ALIGN, "The goal is not agreed yet. The last message has the question or the options.", user_turn=True)
+        return Step(Stage.CHECK, "No project file was changed and no check was recorded, so only you can judge the last message.", user_turn=True)
+    if Stage.CLOSE not in e.skipped and e.next:
+        return Step(Stage.CLOSE, f"{e.note} still has an open next step: {e.next}")
     return Step(Stage.DONE)
 
 

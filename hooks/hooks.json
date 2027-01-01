@@ -16,6 +16,18 @@
         ]
       }
     ],
+    "UserPromptExpansion": [
+      {
+        "matcher": "^omc-slim:mission$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/hooks/slim.py\" open",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "^(Agent|Task)$",
@@ -23,6 +35,16 @@
           {
             "type": "command",
             "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/hooks/slim.py\" launch",
+            "timeout": 60
+          }
+        ]
+      },
+      {
+        "matcher": "^Skill$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/hooks/slim.py\" open",
             "timeout": 60
           }
         ]
