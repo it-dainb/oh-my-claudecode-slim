@@ -13,7 +13,7 @@ def join(session: Session, brief: str) -> None:
     with session_file(session, StateFile.OPENING).open("a") as lock:  # Workers launched in one message arrive together.
         fcntl.flock(lock, fcntl.LOCK_EX)
         now = mission(read(session))
-        unused = now and now[0].root != root and not any(isinstance(f, Started) for f in now[1])  # Its worker never started.
+        unused = now and now.opened.root != root and not any(isinstance(f, Started) for f in now.facts)  # Its worker never started.
         if not now or unused:
             add(session, Opened(root=root, start=saved(root)))
         goal = re.search(r"Goal:\s*(.+)", brief)

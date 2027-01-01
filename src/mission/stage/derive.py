@@ -25,6 +25,13 @@ class Standing:
 
 
 @dataclass(frozen=True)
+class Step:
+    """The stage that is open now."""
+    stage: Stage
+    missing: str = ""             # the fact that is still open, empty when nothing is
+
+
+@dataclass(frozen=True)
 class Evidence:
     """All that decides the stage."""
     session: Session
@@ -37,18 +44,18 @@ class Evidence:
 
 def standing(session: Session) -> Standing:
     open_now = mission(read(session))
-    if not open_now or not (workers := first_reports(open_now[1], Role.WORKER)):
+    if not open_now or not (workers := first_reports(open_now.facts, Role.WORKER)):
         return Standing(Stage.NONE)
-    opened, facts = open_now
+    opened, facts = open_now.opened, open_now.facts
     now = saved(opened.root)
     e = Evidence(session, facts, workers, differs(session, opened, now),
                  fingerprint(session, opened.root, now), {f.stage: f.why for f in facts if isinstance(f, Skipped)})
-    stage, missing = open_step(e)
+    step = open_step(e)
     goals = [f.goal for f in facts if isinstance(f, Briefed)]
     goal = goals[0] + (f" (and {len(goals) - 1} more)" if len(goals) > 1 else "") if goals else ""
     last = facts[-1]
-    return Standing(stage, goal, missing, later(e, stage), result(session, opened.root, facts, e.changed, e.files, now, e.skipped),
-                    last.why if isinstance(last, Paused) else "", f"{opened.at} {len(facts)} {stage.value}")
+    return Standing(step.stage, goal, step.missing, later(e, step.stage), result(session, opened.root, facts, e.changed, e.files, now, e.skipped),
+                    last.why if isinstance(last, Paused) else "", f"{opened.at} {len(facts)} {step.stage.value}")
 
 
 def later(e: Evidence, now: Stage) -> tuple[Stage, ...]:
@@ -76,25 +83,25 @@ def first_reports(facts: list[Fact], role: Role) -> dict[AgentId, float]:
     return out
 
 
-def open_step(e: Evidence) -> tuple[Stage, str]:
+def open_step(e: Evidence) -> Step:
     """The first stage whose fact is missing, and that fact. One worker needs a check only. Unchanged files need neither check nor review."""
     running = sum(t == RUNNING for t in e.workers.values())
     if running and Stage.WORK not in e.skipped:
-        return Stage.WORK, f"{running} worker(s) started and never reported."
+        return Step(Stage.WORK, f"{running} worker(s) started and never reported.")
     check = last_check(e.facts, e.files)
     if e.changed and Stage.CHECK not in e.skipped and (not check or check.exit_code):
         if check:
-            return Stage.CHECK, f"`{check.command}` failed with exit {check.exit_code} on these files."
+            return Step(Stage.CHECK, f"`{check.command}` failed with exit {check.exit_code} on these files.")
         old = any(isinstance(f, Checked) for f in e.facts)
-        return Stage.CHECK, "Files changed after the last check." if old else "No check has passed on these files."
+        return Step(Stage.CHECK, "Files changed after the last check." if old else "No check has passed on these files.")
     if len(e.workers) < 2:
-        return Stage.DONE, ""
+        return Step(Stage.DONE)
     if e.changed and Stage.REVIEW not in e.skipped and not reviewed(e):
-        return Stage.REVIEW, "No reviewer has seen the finished work of all workers."
+        return Step(Stage.REVIEW, "No reviewer has seen the finished work of all workers.")
     note, last = handoff(e.session), max(f.at for f in e.facts if isinstance(f, (Started, Ended)))
     if Stage.CLOSE not in e.skipped and (note.stat().st_mtime if note.is_file() else 0) < last:
-        return Stage.CLOSE, f"{note} is older than the last report."
-    return Stage.DONE, ""
+        return Step(Stage.CLOSE, f"{note} is older than the last report.")
+    return Step(Stage.DONE)
 
 
 def reviewed(e: Evidence) -> bool:

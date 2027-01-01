@@ -18,8 +18,8 @@ def prove(session: Session, cmd: Command, paths: list[str], patch: str, links: l
     now = saved(root)
     if not now:
         sys.exit("The files cannot be saved. New files may hold less than 100 MB.")
-    opened = mission(read(session))
-    start = (opened[0].start if opened else Commit("")) or Commit(git(root, "rev-parse", "HEAD", must=True))
+    current = mission(read(session))
+    start = (current.opened.start if current else Commit("")) or Commit(git(root, "rev-parse", "HEAD", must=True))
     names = [inside(root, here, p) for p in paths]
     same = [p for p in names if not git(root, "diff", "--name-only", start, now, "--", p, must=True)]
     if same:

@@ -16,11 +16,11 @@ def top(cwd: Path) -> Root:
 
 def mission_root(session: Session) -> Root:
     """The root to check: that of the open mission, or of the current folder. Ends the program when the two differ."""
-    root, opened = top(session.cwd), mission(read(session))
+    root, now = top(session.cwd), mission(read(session))
     if not root:
         sys.exit("This folder is not in a git repository, so the result cannot be tied to the files.")
-    if opened and opened[0].root != root:
-        sys.exit(f"This mission changes {opened[0].root}, so a result from {root} does not count. Run it there. If that folder is gone, run `mission skip check \"why\"`.")
+    if now and now.opened.root != root:
+        sys.exit(f"This mission changes {now.opened.root}, so a result from {root} does not count. Run it there. If that folder is gone, run `mission skip check \"why\"`.")
     return root
 
 
