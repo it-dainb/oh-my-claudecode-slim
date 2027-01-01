@@ -1,10 +1,12 @@
 """Answers questions about the rows of a ledger."""
-from typing import NamedTuple
+from dataclasses import dataclass
 
 from climb.ledger.rows import Base, Lesson, Pause, Row, Scored, Try
 
 
-class Standing(NamedTuple):
+@dataclass(frozen=True)
+class Standing:
+    """What the next try is compared with."""
     base: Base        # the newest baseline
     best: Scored      # the best version since then
 

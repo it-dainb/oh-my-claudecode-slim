@@ -3,6 +3,8 @@ from enum import IntEnum
 from typing import NewType
 
 ItemId = NewType("ItemId", str)  # "group/item" or "group/class/item"
+Group = NewType("Group", str)          # items that stand or fall together
+ItemClass = NewType("ItemClass", str)  # empty when the id of an item names none
 Scores = dict[ItemId, float]     # higher is always better
 
 
@@ -12,11 +14,10 @@ class Direction(IntEnum):
     LOWER = -1
 
 
-def group_of(item: ItemId) -> str:
-    return item.split("/", 1)[0]
+def group_of(item: ItemId) -> Group:
+    return Group(item.split("/", 1)[0])
 
 
-def class_of(item: ItemId) -> str:
-    """The class of the item, empty when its id names none."""
+def class_of(item: ItemId) -> ItemClass:
     parts = item.split("/")
-    return parts[1] if len(parts) > 2 else ""
+    return ItemClass(parts[1] if len(parts) > 2 else "")

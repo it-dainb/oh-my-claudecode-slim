@@ -9,7 +9,8 @@ from versions import save
 
 
 def baseline(c: Climb, cause: Cause, note: str) -> None:
-    commit, runs = c.measure(2)
+    measured = c.measure(2)
+    commit, runs = measured.commit, measured.runs
     if runs[0] != runs[1]:  # Two runs say too little about noise.
         runs += [c.score() for _ in range(3)]
     if any(r.keys() != runs[0].keys() for r in runs):
@@ -31,7 +32,7 @@ def start(c: Climb) -> None:
     old: list[str] = []
     for f in sorted(home().glob("*/ledger.jsonl")):
         with contextlib.suppress(Damaged):
-            old += lessons(load(f.parent)[1]) if f.parent != c.folder else []
+            old += lessons(load(f.parent).rows) if f.parent != c.folder else []
     if old:
         print("Learned in earlier climbs of this project:", *old[-20:], sep="\n")
 

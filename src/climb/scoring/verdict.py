@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from climb.scoring.average import mean
-from climb.scoring.scores import Direction, Scores, class_of, group_of
+from climb.scoring.scores import Direction, Group, ItemClass, Scores, class_of, group_of
 
 
 class Verdict(Enum):
@@ -24,7 +24,7 @@ def judge(best: Scores, new: Scores, noise: float, direction: Direction) -> Judg
     """KEEP needs a gain above noise that is still there without the group that gained most."""
     if best.keys() != new.keys():
         return Judgement(Verdict.INVALID, f"it scored {len(new)} items and the best version {len(best)}, not the same ones")
-    diff: dict[str, list[float]] = {}
+    diff: dict[Group, list[float]] = {}
     for k in best:
         diff.setdefault(group_of(k), []).append(new[k] - best[k])
     gain = mean(x for v in diff.values() for x in v)
@@ -43,7 +43,7 @@ def judge(best: Scores, new: Scores, noise: float, direction: Direction) -> Judg
 
 def worse(best: Scores, new: Scores, noise: float, direction: Direction) -> str:
     """Classes that lost more than the noise. An average can hide them."""
-    c: dict[str, list[float]] = {}
+    c: dict[ItemClass, list[float]] = {}
     for k in best:
         if name := class_of(k):
             c.setdefault(name, []).append(new[k] - best[k])

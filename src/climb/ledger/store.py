@@ -1,6 +1,6 @@
 """Reads and writes the ledger files in the .git directory."""
 import fcntl, json, os, time
-from dataclasses import asdict, replace
+from dataclasses import asdict, dataclass, replace
 from enum import Enum
 from pathlib import Path
 
@@ -17,17 +17,26 @@ class Damaged(Exception):
     """A ledger file that cannot be read."""
 
 
+@dataclass(frozen=True)
+class Ledger:
+    """All that is stored about one climb."""
+    goal: Goal
+    rows: list[Row]
+
+
 def home() -> Path:
+    """The folder that holds one folder per climb of this repository."""
     return Path(git("rev-parse", "--path-format=absolute", "--git-common-dir")) / "climb"
 
 
-def load(folder: Path) -> tuple[Goal, list[Row]]:
+def load(folder: Path) -> Ledger:
+    """Raises Damaged when a file is missing, broken or without a baseline."""
     try:
         goal = build(Goal, json.loads((folder / "goal.json").read_text()))
         rows = [decode(x) for x in (folder / "ledger.jsonl").read_text().splitlines()]
         if not any(isinstance(r, Base) for r in rows):
             raise ValueError("no baseline was measured. Remove the folder of this climb and start it again")
-        return goal, rows
+        return Ledger(goal, rows)
     except (ValueError, OSError) as e:
         raise Damaged(str(e)) from e
 

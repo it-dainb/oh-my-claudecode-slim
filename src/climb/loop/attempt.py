@@ -6,8 +6,8 @@ from climb.scoring import Judgement, Verdict, average, judge, worse
 
 
 def attempt(c: Climb, note: str) -> None:
-    base, best = standing(c.rows)
-    commit, runs = c.measure(1)
+    now, measured = standing(c.rows), c.measure(1)
+    base, best, commit, runs = now.base, now.best, measured.commit, measured.runs
     found = judge(best.items, runs[0], base.noise, c.direction)
     if found.verdict is Verdict.KEEP and base.noise:  # A lucky run must not become the new best.
         again = c.score()

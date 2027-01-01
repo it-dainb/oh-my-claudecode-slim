@@ -18,7 +18,8 @@ class Progress(IntEnum):
 def report(name: ClimbName, goal: Goal, rows: list[Row], full: bool, files: Sequence[RepoFile] = ()) -> Progress:
     """Print where the climb stands. FILES differ from the best version."""
     sign = goal.direction
-    base, best = standing(rows)
+    at = standing(rows)
+    base, best = at.base, at.best
     now, held = mean(best.items.values()), [r for r in rows if isinstance(r, Confirm)]
     seen, tries = [r for r in held if r.of == best.n], [r for r in rows if isinstance(r, Try)]
     flat = sum(r.n > best.n and not r.void for r in tries)

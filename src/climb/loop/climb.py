@@ -1,4 +1,5 @@
 """The state that every step shares."""
+from dataclasses import dataclass
 from pathlib import Path
 
 from climb.changes import moved
@@ -7,6 +8,13 @@ from climb.locks import digest
 from climb.scoring import Scores, score
 from repository import RepoFile
 from versions import Commit, save
+
+
+@dataclass(frozen=True)
+class Measured:
+    """A saved version and its scores, one per run."""
+    commit: Commit
+    runs: list[Scores]
 
 
 class Climb:
@@ -24,9 +32,9 @@ class Climb:
     def score_unseen(self) -> Scores:
         return score(self.goal.confirm, self.direction)
 
-    def measure(self, runs: int) -> tuple[Commit, list[Scores]]:
+    def measure(self, runs: int) -> Measured:
         """Save the version first, then score it, so that a later edit is never credited with this score."""
-        return save(), [self.score() for _ in range(runs)]
+        return Measured(save(), [self.score() for _ in range(runs)])
 
     def last(self) -> Scored:
         """The newest scored step, kept or not."""

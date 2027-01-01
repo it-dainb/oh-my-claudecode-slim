@@ -20,7 +20,8 @@ def hold(session: SessionId) -> None:
     broken: list[str] = []
     for f in sorted(home().glob("*/ledger.jsonl")):
         try:
-            goal, rows = load(f.parent)
+            stored = load(f.parent)
+            goal, rows = stored.goal, stored.rows
         except Damaged as e:
             if time.time() - f.stat().st_mtime <= RECENT:
                 broken.append(f"The ledger {f} cannot be read, so its loop may be unfinished: {e}")
@@ -39,7 +40,8 @@ def brief() -> None:
             continue
         name = ClimbName(f.parent.name)
         try:
-            goal, rows = load(f.parent)
+            stored = load(f.parent)
+            goal, rows = stored.goal, stored.rows
             progress = quietly(name, goal, rows)
             if progress is Progress.DONE:
                 continue

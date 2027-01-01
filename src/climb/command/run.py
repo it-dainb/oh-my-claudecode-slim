@@ -15,7 +15,8 @@ def run(ask: Request, folder: Path) -> Progress:
     if ask.step is Step.START:
         goal = Goal(ask.eval or Command(""), ask.confirm or Command(""), ask.direction, ask.target or 0.0, ask.flat)
     else:
-        goal, rows = load(folder)
+        stored = load(folder)
+        goal, rows = stored.goal, stored.rows
     if ask.step in (Step.START, Step.RELOCK):
         goal.eval = ask.eval or goal.eval
         goal.confirm = goal.confirm if ask.confirm is None else ask.confirm
