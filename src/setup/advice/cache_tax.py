@@ -1,25 +1,33 @@
 """cache-tax keeps the prompt cache warm in a break. Its spending limit needs a price for the model in use."""
 import json
-from typing import Any
+from typing import Any, NamedTuple
 
-from setup.advice.change import Change, Topic, Weight, running, section
+from setup.advice.change import Change, InstalledPlugin, Plugin, Topic, Weight, running, section
 from setup.settings import Json
 
-# Dollars per million tokens: cache read, one-hour cache write, output. List prices of December 2026.
+
+class Price(NamedTuple):
+    """Dollars per million tokens, stored as a list in the order that cache-tax reads."""
+    cache_read: float
+    cache_write: float  # for one hour
+    output: float
+
+
+# List prices of December 2026.
 # cache-tax 2.6.3 has no row for these models. Remove a row here once cache-tax ships it.
-PRICES = {"opus-5-6": [0.2, 8, 20], "sonnet-5-6": [0.1, 4, 10]}
+PRICES = {"opus-5-6": Price(0.2, 8, 20), "sonnet-5-6": Price(0.1, 4, 10)}
 LIMIT = 2
 
 
 def changes(data: Json) -> list[Change]:
-    return [c for p in running(data, "cache-tax") for c in for_plugin(p, options(data, p))]
+    return [c for p in running(data, Plugin.CACHE_TAX) for c in for_plugin(p, options(data, p))]
 
 
-def options(data: Json, plugin: str) -> dict[str, Any]:
+def options(data: Json, plugin: InstalledPlugin) -> dict[str, Any]:
     return section(Json(section(Json(section(data, "pluginConfigs")), plugin)), "options")
 
 
-def for_plugin(plugin: str, now: dict[str, Any]) -> list[Change]:
+def for_plugin(plugin: InstalledPlugin, now: dict[str, Any]) -> list[Change]:
     out, at = [], ("pluginConfigs", plugin, "options")
     rows = own_prices(now.get("prices"))
     if rows is not None and (missing := {m: p for m, p in PRICES.items() if not any(m in name.replace(".", "-") for name in rows)}):
@@ -44,7 +52,7 @@ def own_prices(raw: object) -> dict[str, Any] | None:
 
 
 def notes(data: Json) -> list[str]:
-    if running(data, "cache-tax"):
+    if running(data, Plugin.CACHE_TAX):
         return []
     return ["cache-tax is not on. It keeps the cache warm while you are away from a long session, which saves the most when you often return after more than an hour. "
             "It costs a little in every break. Install it from the marketplace karanb192/claude-code-mods if that fits you."]

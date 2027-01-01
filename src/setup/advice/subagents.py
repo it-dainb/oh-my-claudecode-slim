@@ -3,9 +3,9 @@ from collections.abc import Mapping
 
 from setup.advice.change import Change, Remove, Topic, Weight, section
 from setup.settings import Json
-from subagent_model import FORCE, MODEL, SubagentModel, subagent_model
+from subagent_model import FORCE, MODEL, ModelName, SubagentModel, subagent_model
 
-DEFAULT = "sonnet"
+DEFAULT = ModelName("sonnet")
 
 
 def changes(data: Json) -> list[Change]:

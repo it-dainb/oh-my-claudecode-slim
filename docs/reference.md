@@ -49,7 +49,7 @@ With cache-tax installed, give it the prices of the 5.6 models. Version 2.6.3 la
     src/versions/     saves the files as a git commit without touching the branch
     src/worker/       one worker: changes, callers, finish
     src/structure/    the code structure principle
-    src/setup/        fits the settings of the user: advice, settings, command
+    src/setup/        fits the settings of the user: advice, settings, command (arguments, show, apply, check)
     src/hook.py       turns the input of a hook into types
     src/record.py     turns raw data into typed records and refuses what does not fit
     src/project.py    settings of a project
