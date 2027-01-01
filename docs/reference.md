@@ -82,7 +82,7 @@ With cache-tax installed, give it the prices of the 5.6 models. Version 2.6.3 la
 
 ## Tests
 
-- `bash tests/test.sh` checks the hooks, `jobwait`, `climb` and the mission stages in about 90 seconds.
+- `bash tests/test.sh` checks the hooks, `jobwait`, `climb` and the mission stages in under a minute. Each script in `tests` also runs alone.
 - `bash tests/types.sh` runs mypy in strict mode. It needs `uvx`.
 - `bash tests/e2e/run.sh` runs the installed Claude Code against a scripted API in a container with no network and no credentials. It needs Docker and costs nothing.
 - `bash tests/live/run.sh` gives a small task to real Claude in a container that has only this plugin. It costs model usage, and `BUDGET` caps it at $2 by default. `run.sh PROJECT "PROMPT"` does the same on a copy of a project.
