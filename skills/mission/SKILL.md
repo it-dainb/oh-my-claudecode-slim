@@ -16,7 +16,7 @@ Every mission starts from a goal that the user has seen.
    - **Partly clear,** because an open point would change what you build: ask at most 3 questions in one round, each with the answer you recommend. Ask a second round only when an answer opens a new choice. Then end your turn and wait.
    - **Unclear,** because there is a problem or a feeling but no goal: build nothing. Investigate read-only, give 2 or 3 options with what each one costs and brings, recommend one, and wait.
    - When the user says to just go on, the open points become assumptions.
-3. **Record** these lines under `## Goal` of `HANDOFF.md`. For work without workers, write them in your message instead, as a paragraph of their own. A hook shows them to the user, and refuses the first worker without the first two.
+3. **Record** these lines under `## Goal` of `HANDOFF.md`. A hook shows them to the user, and refuses the first worker without the first two. For work without workers, write them instead in the last message of a turn that ends before the work is done, as a paragraph of their own. A clear request that you finish in the same turn needs none.
 
        Goal: <the result, in the words of the user>
        Done when: <a command or a fact that shows it>

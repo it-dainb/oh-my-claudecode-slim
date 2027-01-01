@@ -25,7 +25,7 @@ Then give it a goal:
 | A worker changes a function and breaks its callers | When a worker stops, a hook lists the uses of what it changed and runs your project's check |
 | The context is compacted and the agent forgets the plan | The goal, the decisions and the next step are loaded again |
 | You have to ask "is it still running?" | A notice tells you when a mission starts, what it waits for, when it needs you and when it is done |
-| It builds the wrong thing, quickly | The agent states the goal and the finish line first, and asks only what would change the work |
+| It builds the wrong thing, quickly | Before it builds, the agent asks only what would change the work. Work that needs a team starts with a goal and a finish line you can see |
 | An overnight loop reports progress that is only noise | `climb` keeps score itself and rejects gains below noise |
 | The code works, but nobody wants to maintain it | Every agent gets the same rules: organized by feature, one job per file, no overcrowded folders, named types for fixed values |
 

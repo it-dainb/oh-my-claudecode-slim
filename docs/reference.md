@@ -27,7 +27,7 @@ Hooks write these, not the model. The same state is shown once.
 | Status | When |
 |---|---|
 | STARTED | A mission opens |
-| ALIGNED | The goal is recorded, or changed later |
+| ALIGNED | The goal is recorded, or changed later. A clear request that is finished in one turn without workers does not get this notice |
 | RUNNING | The turn ends while an agent or a background job runs. Names what it waits for |
 | NEEDS YOU | A question or options are open, the mission or climb is paused, a climb is flat, the lead stopped again after it was sent back, or nothing was changed or checked |
 | DONE | The last check passed on exactly these files, the review is in where it is required, and no next step is open. A climb: the target is reached |
