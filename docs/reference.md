@@ -7,7 +7,10 @@ Settings, code layout, limits and tests. The [README](../README.md) explains wha
 - **Agents:** `reader` (Haiku), and `worker`, `researcher` and `reviewer` (Sonnet). Each loads only the tools it needs and starts at about 6K tokens.
 - **Launch gate:** a hook refuses a worker brief without `Goal:` and `Done when:`, an omc-slim agent with a `name`, and a new worker while HANDOFF.md is too long or missing three finished workers.
 - **Finish gate:** when a worker stops, a hook lists uses of the functions it changed and runs the project's check. It sends the worker back at most twice.
-- **Mission stages:** hooks record launches, reports and checks. From these facts omc-slim works out what is missing: work, check, review or close. The lead is sent back once per new state. One worker needs a passed check only, and work without a worker has no stages. `mission prove` shows that a check fails without the change. The user gets a short summary of what was checked, unproven or skipped.
+- **Missions:** a mission opens when you type `/omc-slim:mission TEXT`, when Claude loads that skill, or when the first worker starts. It gets an ID such as `m-20270102-1` and closes when it is done. New text opens a new mission, unless agents of the open one still run.
+- **Align:** the launch gate also refuses the first worker until `## Goal` of HANDOFF.md holds `Goal:` and `Done when:`. `mission skip align "why"` is the way out. No hook can judge whether the questions were good or the goal is what you meant, so read the ALIGNED notice.
+- **Mission stages:** hooks record launches, reports and checks. From these facts omc-slim works out what is missing: align, work, check, review or close. The lead is sent back once per new state, also for an open step under `## Next` of a handoff that was written during the mission. One worker needs a passed check only. `mission prove` shows that a check fails without the change.
+- **Notices:** see below.
 - **Code structure:** the lead, workers and the reviewer get `src/structure/principle.md` when they start: package by feature, one job per file. A file becomes a folder when a change would give it a second job. Every value with a fixed meaning has a named type, in every language. Edit that one file to change the rule for all of them.
 - **Loop gate:** when a session stops in the middle of a climb, a hook sends it back until the climb is DONE, FLAT or paused with a reason. It does so once per new step, and never while background work is running.
 - **Mission memory:** HANDOFF.md is loaded at session start and after compaction, up to 8,000 characters.
@@ -16,6 +19,22 @@ Settings, code layout, limits and tests. The [README](../README.md) explains wha
 - **`/omc-slim:climb` and `climb`:** loops that improve a score or bring failures to zero, for software and for AI. The command locks the evaluation, saves every version, rejects gains below noise or from one group, and reports unseen scores. Unfinished climbs, failed ideas and lessons are loaded at session start and after compaction.
 - **`/omc-slim:refactor [path]`:** brings a whole project or one path to the code structure principle. It needs one approval, keeps its list in `plan.md`, and can go on in a later session.
 - **`/omc-slim:setup` and `slim-setup`:** show which user settings work against omc-slim or cost more than needed, and change the approved ones after a backup. They set the model of the main session and of the subagents only when the user picks one, and never touch permissions, tokens or looks.
+
+## Notices
+
+Hooks write these, not the model. The same state is shown once.
+
+| Status | When |
+|---|---|
+| STARTED | A mission opens |
+| ALIGNED | The goal is recorded, or changed later |
+| RUNNING | The turn ends while an agent or a background job runs. Names what it waits for |
+| NEEDS YOU | A question or options are open, the mission or climb is paused, a climb is flat, the lead stopped again after it was sent back, or nothing was changed or checked |
+| DONE | The last check passed on exactly these files, the review is in where it is required, and no next step is open. A climb: the target is reached |
+
+NEEDS YOU and DONE also send a desktop notification (OSC 777) and a bell. Whether you see or hear them depends on your terminal.
+
+`mission status` shows where the open mission stands and the newest log line of each job that `jobwait --log` watches. `mission status ID` shows another mission, and `mission list` shows all of the project. Type `! mission status` to run it without the model.
 
 ## Setup
 
@@ -45,7 +64,9 @@ With cache-tax installed, give it the prices of the 5.6 models. Version 2.6.3 la
 ## Layout
 
     src/climb/        improvement loops: command, loop, scoring, ledger, locks, changes, report
-    src/mission/      the lead: session, launch, facts, stage, evidence, stop
+    src/mission/      the lead: session, opening, align, launch, handoff, facts, stage, evidence, stop, notices, history
+    src/notice/       what the user reads: text, alert, and showing each state once
+    src/slim_folder.py  the folder .slim of a project
     src/versions/     saves the files as a git commit without touching the branch
     src/worker/       one worker: changes, callers, finish
     src/structure/    the code structure principle
@@ -68,13 +89,16 @@ With cache-tax installed, give it the prices of the 5.6 models. Version 2.6.3 la
 - Two workers in one tree are blamed for each other's edits. Give each worker its own worktree.
 - Uncommitted edits already in a file count as the worker's when it lists changed functions.
 
-- The mission facts belong to one session on one machine. A new session continues from HANDOFF.md. Without git there are no stages. Edits inside a git submodule are not seen.
+- The mission facts belong to one session on one machine. A new session continues from HANDOFF.md and opens its own mission. Without git nobody can tell whether files changed after a check, so DONE says that, and `mission prove` does not work. Edits inside a git submodule are not seen.
 - `mission prove` cannot show that a command fails for the right reason. The lead and the reviewer read that.
 - `mission check` runs the command as the agent, so the usual permission prompts apply.
 
 - `climb` makes shortcuts visible but cannot prevent them. An agent can still relock, or read held-out data. The ledger lists every relock and the files changed with it.
 - `climb` needs a git repository. It saves untracked files that are not ignored, so keep secrets and data in `.gitignore`. It names the ignored files at the start, because it sees changes in them only with `--lock`. It does not see changes inside submodules or in files marked `assume-unchanged`.
-- The climb ledger is stored in the `.git` directory of one machine. A clone or another host does not have it.
+- Missions and climbs are stored in `.slim/` of the main repository, or of the folder where the session started. Git ignores it, so a clone or another host does not have it. `git clean -fdx` deletes it. Hooks never delete a mission file.
+- When `.slim/` cannot be written or git tracks it, you are told once and the session goes on without a mission.
+- Climbs made before 0.10.0 are in `.git/climb`. Move them with `mkdir -p .slim && mv .git/climb .slim/climbs`. A mission that is open during the update is not carried over.
+- A goal left in HANDOFF.md from earlier work also passes the launch gate. The ALIGNED notice shows it, so object when it is old.
 
 ## Headless use
 

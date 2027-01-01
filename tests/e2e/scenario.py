@@ -19,8 +19,8 @@ def bash(command):
 
 
 def lead(n):
-    write = ("Write", {"file_path": str(repo / "HANDOFF.md"), "content": "# mission PELICAN\n"})
-    steps = [[agent("worker", "named", name="bob")], [agent("reader", "look")], [agent("worker", "a"), agent("worker", "b"), agent("worker", "c")],
+    write = ("Write", {"file_path": str(repo / "HANDOFF.md"), "content": "# mission PELICAN\n## Goal\nGoal: triple the price\nDone when: b.py passes\n"})
+    steps = [[agent("worker", "named", name="bob")], [agent("reader", "look")], [agent("worker", "early")], [write], [agent("worker", "a"), agent("worker", "b"), agent("worker", "c")],
              [agent("worker", "d")], [write], [agent("worker", "d")], "EARLY STOP", bash("sed -i 's/== 4/== 6/' b.py; python3 /plugin/bin/mission check 'python3 b.py'"),
              bash("python3 /plugin/bin/mission prove 'python3 b.py' a.py"), "NO REVIEW", [agent("reviewer", "v")], "NO HANDOFF", bash("sleep 0.1; echo done >> HANDOFF.md")]
     return steps[n] if n < len(steps) else "LEAD DONE"
@@ -91,13 +91,14 @@ last = [s for s in seen if s["role"] == "lead" and s["tools"]][-1]["body"] if se
 of = lambda r: [s for s in seen if s["role"] == r]
 check("lead finished", "LEAD DONE" in out)
 check("named worker refused and never started", "without `name`" in last and not of("named"))
+check("first worker refused until the goal was written", "The goal is not recorded" in last and not of("early"))
 check("fourth worker refused until the handoff was written", "3 workers finished since" in last and len(of("d")) == 1)
 check("gate sent worker a back with the caller and the failing check", any("b.py:1" in s["body"] and "failed with exit 1" in s["body"] for s in of("a")))
 check("gate gave up after two tries", max((s["turns"] for s in of("a")), default=0) == 3)
 check("idle workers were not sent back", len(of("b")) == 1 and len(of("c")) == 1)
 check("reader runs on Haiku", all("haiku" in s["model"] for s in of("look")) and of("look"))
 check("worker has only its four tools", of("b") and sorted(of("b")[0]["tools"]) == ["Bash", "Edit", "Read", "Write"])
-facts = [json.loads(x)["kind"] for f in (Path.home() / ".claude/state/omc-slim").glob("facts_*") for x in f.read_text().splitlines()]
+facts = [json.loads(x)["kind"] for f in (repo / ".slim/missions").glob("m-*.jsonl") for x in f.read_text().splitlines()]
 check("the lead was sent back for the check, the review and the handoff", all(f"Stage: {x}" in last for x in ("check", "review", "close")))
 check("the check was proven, and the finished mission closed", "The command fails without the change" in last and facts.count("Proved") == 1 and facts[-1] == "Closed")
 check("the reviewer got the principle and was recorded", len(of("v")) == 1 and "Screaming architecture" in of("v")[0]["body"] and facts.count("Ended") == 5)

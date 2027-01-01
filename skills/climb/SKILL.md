@@ -13,7 +13,7 @@ Past loops failed in four ways: rules that fit one document, scores reported on 
    - With many groups, keep them closed to the end.
    - With fewer than about 10, use them as a queue. Score the next group once while it is unseen. If it misses the target, open it, add it to the tuning data and go on with `climb relock NAME "opened GROUP" --eval CMD --confirm CMD`, where the new confirm command uses the next group. After the last one, pass `--confirm none`. All data gets used, and the unseen scores in order show whether the solution generalizes.
 3. **Target.** Check that it is possible: label errors, disagreement between labellers and the best known result set a ceiling. Tell the user when the target is above it.
-4. Start: `climb start NAME --eval CMD --confirm CMD --target X --lock EVALUATOR --lock DATA`. Use `--min` when lower is better.
+4. Start: `climb start NAME --eval CMD --confirm CMD --target X --lock EVALUATOR --lock DATA`. Use `--min` when lower is better. Make NAME from the metric and the target data, in lower case with hyphens, such as `f1-invoices`. The user sees this name in every notice.
 
 With `/goal`, use this condition: "`climb status NAME` exits 0, or it says FLAT and the user has been told what is reachable".
 

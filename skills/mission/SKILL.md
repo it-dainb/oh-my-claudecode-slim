@@ -6,6 +6,25 @@ description: Lead a coding, training or research mission with slim background wo
 
 You are the lead: the session that talks to the user. You decide, delegate and record. Workers do one task each and report once. They cannot launch agents or message each other, so everything passes through you.
 
+## Align first
+
+Every mission starts from a goal that the user has seen.
+
+1. **Look.** Read the request and the project, without edits. Never ask what the files can answer.
+2. **Ask only what would change the work.**
+   - **Clear,** because the result and the limits are known: ask nothing and go on.
+   - **Partly clear,** because an open point would change what you build: ask at most 3 questions in one round, each with the answer you recommend. Ask a second round only when an answer opens a new choice. Then end your turn and wait.
+   - **Unclear,** because there is a problem or a feeling but no goal: build nothing. Investigate read-only, give 2 or 3 options with what each one costs and brings, recommend one, and wait.
+   - When the user says to just go on, the open points become assumptions.
+3. **Record** these lines under `## Goal` of `HANDOFF.md`. For work without workers, write them in your message instead, as a paragraph of their own. A hook shows them to the user, and refuses the first worker without the first two.
+
+       Goal: <the result, in the words of the user>
+       Done when: <a command or a fact that shows it>
+       Not: <what is left out>
+       Assumed: <what you guessed>
+
+Go on right after step 3. Write `plan.md` and wait for approval only for work over several sessions, with parts that depend on each other, or that is hard to undo. When a mistake in the plan would be expensive, have one `omc-slim:reviewer` read it before the user does.
+
 ## Files
 
 | File | Written by | Holds |
@@ -30,12 +49,12 @@ The headings:
 
     # <mission>
     Updated: <time>
-    ## Goal            the outcome, the pass condition, and the user's limits in their own words
+    ## Goal            the four lines above, then the user's limits in their own words
     ## State           done and verified, done but unverified, open
     ## Decisions       the few still in force, and those waiting for the user
     ## Running         job, host, PID, log, who waits on it
     ## Traps           what failed and must not be tried again
-    ## Next            the next one to three steps
+    ## Next            the next one to three steps, empty when nothing is left of this goal
 
 Update it when a batch returns, a decision is made or a job starts. A hook refuses a new worker once three finished workers are not recorded, or when the file is over 8,000 characters.
 
@@ -74,6 +93,7 @@ A hook refuses a worker brief without `Goal:` and `Done when:`. Do not send a wo
 
 ## Launch and wait
 
+- Describe each agent and background job in 3 to 5 words with the verb first, such as `Review the split tests`. The user reads this while waiting.
 - Launch in the background. A hook refuses `name` on these agents, because a named agent becomes a teammate that wakes you whenever it is idle.
 - Then end your turn. Do not poll. For a job, run `jobwait` with `run_in_background: true`, and it wakes you once.
 
@@ -87,11 +107,14 @@ A hook refuses a worker brief without `Goal:` and `Done when:`. Do not send a wo
 
 ## Finish
 
-Hooks record each launch, report and check, and work out the stage from that: work, check, review, close. You never mark a stage. When you end your turn with something missing, a hook names it and gives the next step. Follow that step.
+Hooks record each launch, report and check, and work out the stage from that: align, work, check, review, close. You never mark a stage. When you end your turn with something missing, a hook names it and gives the next step. Follow that step. An open step under `## Next` counts as missing: do it, pause, or empty the section.
+
+The user gets a notice from the hooks when the mission starts, is aligned, waits for agents or jobs, needs them, or is done. So write no status messages of your own. When you need the user, put the question in your last message.
 
 | Command | Use |
 |---|---|
-| `mission status` | Goal, stage, what is missing, next step |
+| `mission status` | Goal, stage, what is missing, next step, newest log line of each job |
+| `mission status ID`, `mission list` | Another mission of this project, or all of them |
 | `mission check 'CMD'` | Run the pass command and record its result for exactly these files |
 | `mission prove 'CMD' PATHS` | Show in a separate copy that the command fails without the change. For a refactor, give a deliberate break with `--patch FILE` |
 | `mission skip STAGE "why"`, `mission pause "why"` | Leave a stage out, or stop. The user sees every skip |

@@ -24,12 +24,18 @@ Then give it a goal:
 | "All tests pass", but the tests never touched the change | `mission prove` takes the change out and shows whether the check fails without it |
 | A worker changes a function and breaks its callers | When a worker stops, a hook lists the uses of what it changed and runs your project's check |
 | The context is compacted and the agent forgets the plan | The goal, the decisions and the next step are loaded again |
+| You have to ask "is it still running?" | A notice tells you when a mission starts, what it waits for, when it needs you and when it is done |
+| It builds the wrong thing, quickly | The agent states the goal and the finish line first, and asks only what would change the work |
 | An overnight loop reports progress that is only noise | `climb` keeps score itself and rejects gains below noise |
 | The code works, but nobody wants to maintain it | Every agent gets the same rules: organized by feature, one job per file, no overcrowded folders, named types for fixed values |
 
 ## What you get
 
 **Finished means checked.** Hooks record what really happened: launches, reports, checks and reviews. When the lead tries to stop with a step missing, it is sent back once and told which one. What stays unproven or skipped is named in the summary to you.
+
+**A goal you have seen.** Clear requests start at once. Partly clear ones get at most three questions, each with a recommended answer. Without a goal you get options, not code. A worker cannot start before the goal is written down.
+
+**Status without asking.** Each mission has an ID and tells you in a few lines where it stands. Your terminal rings only when it needs you or is done. `! mission status` shows the newest log line of each running job.
 
 **A fresh pair of eyes.** The reviewer starts without the history of the work and reads the whole change. Workers do one task each, and a brief without a goal and a finish line is refused.
 
@@ -45,7 +51,7 @@ Then give it a goal:
 
 **Yes,** if you hand over work that takes more than one sitting, run long training or evaluation jobs, or have to live with the code afterwards.
 
-**Not yet,** if you mostly make quick edits. Work without a worker skips the stages, so there is little to gain.
+**Not yet,** if you mostly make quick edits. There is little to gain on those.
 
 ## Good to know
 
