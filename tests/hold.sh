@@ -12,5 +12,5 @@ climb start lp --eval 'echo "{\"a/1\":0.5}"' --target 1 --confirm none --flat 3;
 stopped; grep -q '"block"' "$t/out"; stopped; [ ! -s "$t/out" ]; climb try lp one; stopped; grep -q 'climb lp is neither' "$t/out"
 climb try lp two; climb pause lp 'needs labels'; stopped; [ ! -s "$t/out" ]; (cd "$n"; python3 "$here/bin/climb" brief) | grep -q 'waiting: needs labels'
 code climb try lp three; stopped; [ ! -s "$t/out" ]   # flat
-(cd "$n"; echo '{"half' >> .git/climb/up/ledger.jsonl); climb start lq --eval 'echo "{\"a/1\":0.5}"' --target 1 --confirm none; stopped; grep -q 'climb lq is neither.*broke' "$t/out"   # a damaged ledger does not switch the gate off
+(cd "$n"; echo '{"half' >> .slim/climbs/up/ledger.jsonl); climb start lq --eval 'echo "{\"a/1\":0.5}"' --target 1 --confirm none; stopped; grep -q 'climb lq is neither.*broke' "$t/out"   # a damaged ledger does not switch the gate off
 echo "hold checks passed"

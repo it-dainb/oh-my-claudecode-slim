@@ -3,6 +3,7 @@ import os
 from collections.abc import Iterable, Sequence
 
 from repository import RepoFile
+from slim_folder import NAME
 from versions import Commit, git, save
 
 EVERYTHING = RepoFile(".")
@@ -23,13 +24,13 @@ def moved(commit: Commit, after: bool = False) -> list[RepoFile]:
 
 
 def unseen(locked: Iterable[RepoFile]) -> list[RepoFile]:
-    """Ignored files and folders that no lock covers. Python caches do not count."""
+    """Ignored files and folders that no lock covers. Python caches and the records of omc-slim do not count."""
     paths: list[RepoFile] = []
     for p in sorted(git("ls-files", "-o", "-i", "--exclude-standard", "--directory", "-z").split("\0")):
         if not (paths and paths[-1].endswith("/") and p.startswith(paths[-1])):  # Git also lists files inside a listed folder.
             paths.append(RepoFile(p))
     held = [os.path.realpath(p) for p in locked]
-    return [p for p in paths if p and not p.endswith("__pycache__/") and not any(
+    return [p for p in paths if p and not p.endswith("__pycache__/") and p.split("/")[0] != NAME and not any(
         os.path.realpath(p) == h or os.path.realpath(p).startswith(h + os.sep) for h in held)]
 
 

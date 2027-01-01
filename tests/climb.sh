@@ -33,12 +33,12 @@ out start m2 --eval 'cat dev.json' --target 1 --confirm none; has 'earlier climb
 # No command changes the files, the branch or the index. A tracked file that is ignored is saved too.
 r() { rm -rf "$t.p"; mkdir "$t.p"; cd "$t.p"; git init -q; git config user.email a@b.c; git config user.name a; echo '{"a/1":0.5,"b/1":0.5}' > dev.json; echo v1 > app.py; }
 r; trap 'rm -rf "$t" "$t.p"' EXIT; echo '*.cfg' > .gitignore; echo prod > p.cfg; git add -f .; git commit -qm x; echo local >> p.cfg; echo mine > staged.py; git add staged.py; mkdir 'süb dir'; echo 1 > 'süb dir/n w.py'
-state() { git status --porcelain; git rev-parse HEAD; git ls-files -s; find . -path ./.git -prune -o -type f -print0 | sort -z | xargs -0 md5sum; }; before=$(state)
+state() { git status --porcelain; git rev-parse HEAD; git ls-files -s; find . \( -path ./.git -o -path ./.slim \) -prune -o -type f -print0 | sort -z | xargs -0 md5sum; }; before=$(state)
 out start m --eval 'cat dev.json' --target 1 --confirm none; cd 'süb dir'; out try m same; has 'NO RESULT'; out status m; out relock m again; cd ..; [ "$(state)" = "$before" ]; git show refs/climb/m/1:p.cfg | grep -q local
 # A version that cannot be saved is an error, and nothing is recorded.
-r; git add .; git commit -qm x; git init -q vendor; out start m --eval 'cat dev.json' --target 1 --confirm none; [ $x = 1 ]; has 'cannot be saved'; [ ! -e .git/climb/m/ledger.jsonl ]
+r; git add .; git commit -qm x; git init -q vendor; out start m --eval 'cat dev.json' --target 1 --confirm none; [ $x = 1 ]; has 'cannot be saved'; [ ! -e .slim/climbs/m/ledger.jsonl ]
 r; truncate -s 101M big; out start m --eval 'cat dev.json' --target 1 --confirm none; [ $x = 1 ]; has 'gitignore'
-r; out start m --eval 'cat dev.json; [ ! -e go ] || truncate -s 101M big' --target 1 --confirm none; touch go; out try m 'long run'; has 'INVALID.*100 MB'; grep -q 'long run' .git/climb/m/ledger.jsonl   # the score is kept
+r; out start m --eval 'cat dev.json; [ ! -e go ] || truncate -s 101M big' --target 1 --confirm none; touch go; out try m 'long run'; has 'INVALID.*100 MB'; grep -q 'long run' .slim/climbs/m/ledger.jsonl   # the score is kept
 # Locks: missing paths, folders, a caller in a subfolder, Python caches, the confirm command.
 r; mkdir d; echo 1 > d/gold; cd d; out start m --eval 'cat dev.json' --target 1 --confirm none --lock nope; [ $x = 2 ]; has 'no such file'
 out start m --eval 'cat dev.json' --target 1 --confirm 'cat held; true' --lock .; [ $x = 0 ]; cd ..; echo '{"z/1":1}' > held
@@ -84,7 +84,7 @@ r; git add .; git commit -qm x; rm -rf "$t.w"; git worktree add -q "$t.w"; out s
 echo 1.5 > s; echo '{"a/1":0.9,"b/1":0.9}' > dev.json; "$c" try m good > /dev/null & sleep 0.7
 cd "$t.w"; echo '{"a/1":0.6,"b/1":0.6}' > dev.json; out try m mediocre; wait; has REJECT; has 'best 0.9'; cd "$t.p"; rm -rf "$t.w"
 # A damaged or old ledger does not hide the others.
-r; for n in m n o; do out start $n --eval 'cat dev.json' --target 1 --confirm none; done; echo '{"half' >> .git/climb/m/ledger.jsonl; touch -d '20 days ago' .git/climb/o/ledger.jsonl
+r; for n in m n o; do out start $n --eval 'cat dev.json' --target 1 --confirm none; done; echo '{"half' >> .slim/climbs/m/ledger.jsonl; touch -d '20 days ago' .slim/climbs/o/ledger.jsonl
 out brief; [ $x = 0 ]; has 'm/ledger.jsonl cannot be read'; has 'Climb n:'; if grep -q 'Climb o:' <<< "$o"; then false; fi
 out status m; [ $x = 1 ]; has 'Repair the broken line'; out start k --eval 'cat dev.json' --target 1 --confirm none; [ $x = 0 ]
 # Lower is better, with a noisy evaluation.
@@ -95,5 +95,5 @@ echo 5 > lvl; out try q real; has KEEP; has 'change -4.9'; has 'best 5.5'
 echo 2 > lvl; out try q goal; has 'DONE on the tuning data only'; out status q; [ $x = 0 ]
 cd /; mkdir -p "$t/../climb_plain_$$"; cd "$t/../climb_plain_$$"; out start q --eval x --target 1 --confirm none; [ $x = 2 ]; has 'needs a git repository'; out brief; [ $x = 0 ]; [ -z "$o" ]; cd /; rmdir "$t/../climb_plain_$$"
 r; out start m --eval 'cat dev.json' --target 0.5 --confirm ''; [ $x = 2 ]; has 'command is empty'; out start m --eval 'cat dev.json' --target 0.5 --confirm none; has DONE; echo dev.json > .git/info/exclude; echo '{"a/1":0}' > dev.json; out status m; [ $x = 1 ]; has 'not for them: dev.json'   # a scored file that git no longer sees
-r; mkdir d; touch "$(printf 'd/caf\351')"; out start m --eval 'cat dev.json' --target 0.5 --confirm none --lock d; has DONE; echo null >> .git/climb/m/ledger.jsonl; out status m; [ $x = 1 ]; has 'cannot be read'; out hold s; [ $x = 1 ]; has 'may be unfinished'; : > .git/climb/m/ledger.jsonl; out hold s; [ $x = 1 ]; has 'no baseline was measured'; out status m; [ $x = 1 ]; has 'no baseline'; touch -d '20 days ago' .git/climb/m/ledger.jsonl; out hold s; [ $x = 0 ]
+r; mkdir d; touch "$(printf 'd/caf\351')"; out start m --eval 'cat dev.json' --target 0.5 --confirm none --lock d; has DONE; echo null >> .slim/climbs/m/ledger.jsonl; out status m; [ $x = 1 ]; has 'cannot be read'; out hold s; [ $x = 1 ]; has 'may be unfinished'; : > .slim/climbs/m/ledger.jsonl; out hold s; [ $x = 1 ]; has 'no baseline was measured'; out status m; [ $x = 1 ]; has 'no baseline'; touch -d '20 days ago' .slim/climbs/m/ledger.jsonl; out hold s; [ $x = 0 ]
 echo "climb checks passed"

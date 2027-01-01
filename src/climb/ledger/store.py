@@ -1,4 +1,4 @@
-"""Reads and writes the ledger files in the .git directory."""
+"""Reads and writes the ledger files in the `.slim` folder of the project."""
 import fcntl, json, os, time
 from dataclasses import asdict, dataclass, replace
 from enum import Enum
@@ -6,6 +6,8 @@ from pathlib import Path
 
 from climb.ledger.rows import Base, Confirm, Goal, Lesson, Pause, Row, Scored, Try
 from record import build
+from repository import main_repository
+from slim_folder import Part, slim_folder
 from state import SessionId
 from versions import git
 
@@ -25,8 +27,8 @@ class Ledger:
 
 
 def home() -> Path:
-    """The folder that holds one folder per climb of this repository."""
-    return Path(git("rev-parse", "--path-format=absolute", "--git-common-dir")) / "climb"
+    """The folder that holds one folder per climb of this repository. Raises Unusable when git tracks it."""
+    return slim_folder(main_repository(Path.cwd()) or Path.cwd(), Part.CLIMBS)
 
 
 def load(folder: Path) -> Ledger:

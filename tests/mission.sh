@@ -88,7 +88,7 @@ fresh; mkdir "$r/notes"; echo 'a = 1' > "$r/notes/models.py"; git add .; git com
 fresh; worker w1 "$edit"; mission prove 'python3 other.py' '*.py'; [ $x = 1 ]; has 'Unchanged since'; mission prove 'python3 t.py' ../x; [ $x = 1 ]; has 'outside the repository'; for l in ../x a.py none; do mission prove 'python3 t.py' a.py --link $l; [ $x = 1 ]; has 'outside\|--link takes'; done
 fresh; worker w1 'echo "print(1)" > new.py'; mission prove 'python3 new.py' new.py; [ $x = 0 ]; has 'New files were removed'; mission check 'python3 new.py'; told 'does not show that their behaviour is tested'
 # A loop and a mission are both held. A broken ledger is reported once, and a mission whose folder is gone still answers.
-fresh; worker w1 "$edit"; mkdir -p "$r/.git/climb/l"; echo '{}' > "$r/.git/climb/l/goal.json"; echo null > "$r/.git/climb/l/ledger.jsonl"; sent 'climb. broke'; sent 'Stage: check'; silent; rm -rf "$r/.git/climb"
+fresh; worker w1 "$edit"; mkdir -p "$r/.slim/climbs/l"; echo '{}' > "$r/.slim/climbs/l/goal.json"; echo null > "$r/.slim/climbs/l/ledger.jsonl"; sent 'climb. broke'; sent 'Stage: check'; silent; rm -rf "$r/.slim/climbs"
 fresh; worker w1 "$edit"; echo '{"a/1":0.5}' > "$r/s.json"; (cd "$r"; CLAUDE_CODE_SESSION_ID=$S python3 "$here/bin/climb" start l --eval 'cat s.json' --target 1 --confirm none > /dev/null); sent 'climb l is neither'; sent 'Stage: check'; silent
 fresh; git worktree add -q "$t/gone$n"; D=$t/gone$n; worker w1; echo 1 > "$D/new"; rm -rf "$D"; D=''; sent 'Stage: check'; mission check true; [ $x = 1 ]; has 'does not count'; mission skip check 'the folder is gone'; told 'Skipped check'
 # When git has lost the first version, nobody can say that nothing changed.

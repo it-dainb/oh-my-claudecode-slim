@@ -1,5 +1,6 @@
 """Reads and checks the arguments, and takes the lock of the climb."""
 import argparse, fcntl, os, sys
+from pathlib import Path
 
 from climb.command.request import SCORING, Request, Step
 from climb.command.run import run
@@ -7,8 +8,9 @@ from climb.command.usage import USAGE
 from climb.ledger import ClimbName, Damaged, home
 from climb.report import Progress, brief, hold
 from climb.scoring import Direction
-from repository import RepoFile
+from repository import RepoFile, main_repository
 from shell import Command
+from slim_folder import Part, Unusable, prepare
 from state import SessionId
 from versions import git
 
@@ -37,7 +39,13 @@ def command(text: str) -> Command:
 
 
 def main() -> int:
-    p = parser()
+    try:
+        return answer(parser())
+    except Unusable as e:
+        sys.exit(str(e))
+
+
+def answer(p: argparse.ArgumentParser) -> int:
     a = p.parse_args()
     step, top = Step(a.cmd), git("rev-parse", "--show-toplevel")
     if not top:
@@ -55,7 +63,7 @@ def main() -> int:
                   [RepoFile(os.path.relpath(os.path.abspath(x), os.path.realpath(top))) for x in a.lock], Direction.LOWER if a.min else Direction.HIGHER, a.flat)
     os.chdir(top)
     check(p, ask)
-    d = home() / ask.name
+    d = prepare(main_repository(Path.cwd()) or Path.cwd(), Part.CLIMBS) / ask.name
     d.mkdir(parents=True, exist_ok=True)
     # One command at a time per climb, so that parallel tries are compared with the newest best.
     with (d / "lock").open("w") as lock:
