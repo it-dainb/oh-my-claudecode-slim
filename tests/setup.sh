@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Self-check for slim-setup. It works on settings in a temporary folder only.
 set -eEuo pipefail
-trap 'echo "FAILED at line $LINENO"' ERR
+trap 'echo "${0##*/} FAILED at line $LINENO"' ERR
 here=$(cd "$(dirname "$0")/.." && pwd); t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
 export PYTHONDONTWRITEBYTECODE=1 HOME=$t CLAUDE_CONFIG_DIR=$t/cc OMC_SLIM_CONFIG=$t/c.json; unset CLAUDE_CODE_SUBAGENT_MODEL CLAUDE_CODE_SUBAGENT_MODEL_FORCE; mkdir "$t/cc"; f=$t/cc/settings.json
 run() { x=0; o=$(python3 "$here/bin/slim-setup" "$@" 2>&1) || x=$?; }

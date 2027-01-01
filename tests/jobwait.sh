@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Self-check for jobwait.
-. "$(dirname "$0")/hook_repo.sh"
+. "$(dirname "$0")/harness.sh"
 j=$here/bin/jobwait; l=$t/l
 job() { rm -f "$l.exit"; bash -c "sleep 1; $1; echo \$? > $l.exit" > "$l" 2>&1 & }
 job true; code "$j" --pid $! --log "$l" --every 1; [ $c = 0 ]

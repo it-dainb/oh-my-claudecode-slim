@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Self-check for the mission stages. Hooks get the same input as from Claude Code. No model is called.
 set -eEuo pipefail
-trap 'echo "FAILED at line $LINENO"' ERR
+trap 'echo "${0##*/} FAILED at line $LINENO"' ERR
 here=$(cd "$(dirname "$0")/.." && pwd); t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
 export PYTHONDONTWRITEBYTECODE=1 HOME=$t OMC_SLIM_CONFIG=$t/c.json GIT_CONFIG_GLOBAL=/dev/null GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 S=s0; r=$t/repo; echo '{}' > "$t/c.json"

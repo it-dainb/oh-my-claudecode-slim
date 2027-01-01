@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Self-check for bin/climb. No model is called.
 set -eEuo pipefail
-trap 'echo "FAILED at line $LINENO"' ERR
-c=$(cd "$(dirname "$0")/.." && pwd)/bin/climb; t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
+trap 'echo "${0##*/} FAILED at line $LINENO"' ERR
+c=$(cd "$(dirname "$0")/.." && pwd)/bin/climb; t=$(mktemp -d); h=$(mktemp -d); trap 'rm -rf "$t" "$h"' EXIT
+export HOME=$h GIT_CONFIG_GLOBAL=/dev/null
 out() { x=0; o=$("$c" "$@" 2>&1) || x=$?; }
 has() { grep -q -- "$1" <<< "$o" || { echo "missing '$1' in: $o"; false; }; }
 cd "$t"; git init -q; git config user.email a@b.c; git config user.name a
