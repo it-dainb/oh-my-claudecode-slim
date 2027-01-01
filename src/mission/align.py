@@ -1,5 +1,5 @@
 """Records the goal that the user and the lead agreed on, and shows it."""
-from mission.facts import Aligned, Mission, add
+from mission.facts import Aligned, Mission, add, shared
 from mission.handoff import Agreement, agreement, handoff
 from mission.notices import aligned
 from notice import Notice
@@ -15,8 +15,14 @@ def align(session: Session, now: Mission, agreed: Agreement | None) -> list[Noti
     return [aligned(now, agreed)]
 
 
-def recorded(session: Session, since: float = 0) -> Agreement | None:
-    """The agreement in the handoff, if the file was written after this time."""
+def recorded(session: Session) -> Agreement | None:
+    """The agreement in the handoff, which may be older than the mission."""
     file = handoff(session)
-    return agreement(file.read_text(errors="replace")) if file.is_file() and file.stat().st_mtime >= since else None
+    return agreement(file.read_text(errors="replace")) if file.is_file() else None
+
+
+def written(session: Session, now: Mission) -> Agreement | None:
+    """The same, but only when this mission must have written it."""
+    file, opened = handoff(session), now.opened.at
+    return recorded(session) if file.is_file() and file.stat().st_mtime >= opened and not shared(session, opened) else None
 

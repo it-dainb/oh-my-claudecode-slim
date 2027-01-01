@@ -11,13 +11,15 @@ fresh; loads; shows "MISSION   $id
 STARTED   $r"; C=other:mission types x; nothing; C=omc-slim:climb loads; nothing
 fresh; hook launch w 'Count rows'; out; has "MISSION   Count rows · $id.nSTARTED "; has 'nALIGNED   g.nDONE WHEN y'; hook launch w 'Second'; nothing
 # A new typed goal is a new mission, but not while agents of the first still run. A subagent opens none.
-fresh; types one; types two; has "two · m-$day-2"; hook launch; hook start w1; types three; nothing; fresh; say open '"hook_event_name":"PreToolUse","agent_id":"a1","tool_input":{"skill":"omc-slim:mission"}'; nothing
+fresh; types one; types two; has "two · m-$day-2"; hook launch; hook start w1; types three; has 'belongs to the open mission .*1 of its agents'; [ "$(ls "$r/.slim/missions" | wc -l)" = 2 ]; mission skip work 'it was stopped'; types three; has "three · m-$day-3"; fresh; say open '"hook_event_name":"PreToolUse","agent_id":"a1","tool_input":{"skill":"omc-slim:mission"}'; nothing
 # Two sessions at once get two numbers.
 fresh; for i in 1 2 3 4 5; do (S=p$n$i; types "$i") & done; wait; [ "$(ls "$r/.slim/missions" | wc -l)" = 5 ]; [ "$(grep -h -o '"title": "."' "$r"/.slim/missions/* | sort -u | wc -l)" = 5 ]
 # ALIGNED: from the handoff or from the last message, once, and again when the goal is moved.
 fresh; types t; goal 'Ship | it' 'tests pass' 'Not: docs
 - **Assumed:** Linux
-  only'; ends; has "ALIGNED   Ship | it.nDONE WHEN tests pass.nNOT       docs.nASSUMED   Linux only"; ends; nothing; goal 'Ship it' 'nothing fails'; ends; has 'DONE WHEN nothing fails'
+  only
+- 2 GB of memory
+Never push.'; ends; has "ALIGNED   Ship | it.nDONE WHEN tests pass.nNOT       docs.nASSUMED   Linux only"; if grep -q "memory\|Never" <<< "$o"; then false; fi; ends; nothing; goal 'Ship it' 'nothing fails'; ends; has 'DONE WHEN nothing fails'
 fresh; types t; ends 'Plan:\n**Goal:** a\n**Done when:** b\n\nI start.'; has 'ALIGNED   a.nDONE WHEN b'; fresh; types t; ends 'Goal: a'; if grep -q ALIGNED "$t/out"; then false; fi
 # The first worker needs the goal. The lead is told how, and can leave the stage out, which the user sees. Later workers are not asked.
 fresh; echo '# m' > HANDOFF.md; hook launch; [ $x = 0 ]; out; has '"permissionDecision": "deny"'; has 'The goal is not recorded'; has 'nSTARTED '; goal '' y; hook launch; out; has deny; goal g y; hook launch; out; has ALIGNED; if grep -q deny "$t/out"; then false; fi
@@ -67,4 +69,22 @@ fresh; echo '{"a/1":0.5}' > s.json; climb start f1-rows --eval 'cat s.json' --ta
 RUNNING   best 0.5 · target 0.9 · try 0, 0 kept"; quiet; ends; has '"block"'; ends; has 'NEEDS YOU stopped before the target'; rings; ends; nothing
 climb pause f1-rows 'needs labels'; ends; has 'NEEDS YOU needs labels'; climb try f1-rows a; climb try f1-rows b; ends; has 'NEEDS YOU flat'; echo '{"a/1":1}' > s.json; climb try f1-rows c; ends; has 'DONE      best 1 on the tuning data only · target 0.9 · 3 tries'; rings; ends; nothing
 fresh; echo '{"a/1":0.95}' > s.json; echo '{"b/1":0.92}' > h.json; climb start x --eval 'cat s.json' --target 0.9 --confirm 'cat h.json'; climb confirm x; ends; has 'DONE      held-out 0.92 · target 0.9 · 0 tries'
+# Two missions of one project share a handoff. The one that cannot have written it takes neither its goal nor its next step.
+fresh; types one; A=$S; S=s$((++n)); types two; sleep 0.02; goal 'from two' y '' 'port it'; ends 'q?'; has 'ALIGNED   from two'; S=$A; ends 'q?'; has 'NEEDS YOU The goal is not agreed'; mission check true; ends; has 'DONE '
+# A goal only in a message does not replace the handoff for a worker. Once a worker runs, a shortened handoff refuses nobody.
+fresh; echo '# m' > HANDOFF.md; types t; ends 'Goal: a\nDone when: b\n\nShall I?'; has ALIGNED; hook launch; out; has deny; goal g y; hook launch; hook start w1; echo '# m' > HANDOFF.md; hook launch; nothing
+# A goal that changes in every turn is shown, but sends the lead back once.
+fresh; types t; echo 1 > n.py; goal g1 y; sent 'No check'; goal g2 y; asks 'ALIGNED   g2'; mission status; has 'Goal: g2'
+# Git that is added after the start does not lock the mission out of its check.
+plain; types t; goal g y; git init -q "$D"; mission check true; [ $x = 0 ]; told 'Without git'; D=''
+# A folder that git tracks or that is read-only never blocks an answer.
+fresh; mkdir .slim; echo x > .slim/x; git add -f .slim; git commit -qm x; ends hello; nothing; types t; has 'Git tracks files'; ends hello; nothing
+if [ "$(id -u)" != 0 ]; then fresh; types t; chmod 400 .slim/missions/*; chmod 500 .slim/missions; hook launch; [ $x = 0 ]; ends; [ $x = 0 ]; S=s$((++n)); types t; [ $x = 0 ]; has 'cannot be written'; chmod -R u+w .slim; fi
+# A skipped check does not hide that one failed, or that none passed.
+fresh; types t; goal g y; eval "$edit"; mission skip check 'the user judges'; mission check false; told 'The last check failed: `false` ended with exit 1'; fresh; types t; goal g y; eval "$edit"; mission skip check 'the user judges'; told 'No check has passed on these files'
+# The command prints no control characters either, and names a pause. A restarted job shows its new log.
+fresh; types t; mission pause "$(printf 'a\033]0;x\007b')"; if grep -q $'\033' <<< "$o"; then false; fi; has 'Paused: a'; goal g y; mission check true; mission pause later; mission status; has 'Stage: done'; has 'Paused: later'
+fresh; types t; job() { BG="{\"id\":\"$1\",\"type\":\"shell\",\"description\":\"Train model\",\"command\":\"jobwait --log $1.log\"}"; echo "line $1" > "$1.log"; ends; }; job one; job two; nothing; mission status; has 'Train model: line two'; BG=''
+# Bare repositories side by side keep their missions apart.
+fresh; for b in a b; do git clone -q --bare "$r" "$t/$b$n.git"; git -C "$t/$b$n.git" worktree add -q "$t/$b$n" ; D=$t/$b$n; S=$b$n types "in $b"; done; mission list; has 'in b'; if grep -q 'in a' <<< "$o"; then false; fi; D=''
 echo "notices checks passed"

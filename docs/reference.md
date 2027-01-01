@@ -98,6 +98,7 @@ With cache-tax installed, give it the prices of the 5.6 models. Version 2.6.3 la
 - Missions and climbs are stored in `.slim/` of the main repository, or of the folder where the session started. Git ignores it, so a clone or another host does not have it. `git clean -fdx` deletes it. Hooks never delete a mission file.
 - When `.slim/` cannot be written or git tracks it, you are told once and the session goes on without a mission.
 - Climbs made before 0.10.0 are in `.git/climb`. Move them with `mkdir -p .slim && mv .git/climb .slim/climbs`. A mission that is open during the update is not carried over.
+- Two missions of one project share one HANDOFF.md, and a hook cannot see who wrote it. While another mission was active after yours opened, its goal and next step are not taken from there when a turn ends. A worker launch still uses it.
 - A goal left in HANDOFF.md from earlier work also passes the launch gate. The ALIGNED notice shows it, so object when it is old.
 
 ## Headless use

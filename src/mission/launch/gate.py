@@ -4,7 +4,7 @@ from typing import NoReturn
 
 from hook import HookInput, SlimAgent
 from mission.align import align, recorded
-from mission.facts import Ended, Role, mission, read
+from mission.facts import Ended, Role, Skipped, Stage, Started, mission, read
 from mission.handoff import MAX_HANDOFF, GoalLine, handoff
 from mission.notices import tell
 from mission.opening import alone, join, unusable
@@ -50,13 +50,13 @@ def launch(call: HookInput) -> None:
 
 
 def enter(call: HookInput) -> None:
-    """Put the worker into the mission. It needs a goal that the user can see."""
+    """Put the worker into the mission. The first one needs a goal that the user can see."""
     try:
         notices = join(call.session, call.launch.prompt)
     except Unusable as e:
         return answer(Answer([], warning=unusable(call.session, e)))
     now, agreed, why = mission(call.session), recorded(call.session), ""
-    if now and not agreed and not now.settled:
+    if now and not agreed and not any(isinstance(x, Skipped) and x.stage is Stage.ALIGN or isinstance(x, Started) and x.role is Role.WORKER for x in now.facts):
         why = (f"The goal is not recorded. Write the lines `Goal:` and `Done when:` under `## Goal` of {handoff(call.session)}, with `Not:` and `Assumed:` where they apply, "
                "then launch again. Ask the user first when an open point would change the work. To leave this out, run `mission skip align \"why\"`.")
     elif now:

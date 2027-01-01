@@ -2,7 +2,7 @@
 from enum import Enum
 from pathlib import Path
 
-from repository import git, main_repository
+from repository import git, git_folder, main_repository
 from state import Session, StateFile, session_file
 
 NAME = ".slim"
@@ -17,10 +17,15 @@ class Unusable(Exception):
     """Nothing can be kept in the folder. The text says why."""
 
 
+def repository_place(cwd: Path) -> Path | None:
+    """The main repository. None outside git. A bare one is its own place, because several can lie side by side."""
+    return git_folder(cwd) if git(cwd, "config", "core.bare") == "true" else main_repository(cwd)
+
+
 def place(session: Session) -> Path:
     """The project of a session: its main repository, also from a worktree, or without git the folder where the session started."""
     pin = session_file(session, StateFile.STARTED_IN)
-    return main_repository(session.cwd) or (Path(pin.read_text()) if pin.exists() else session.cwd)
+    return repository_place(session.cwd) or (Path(pin.read_text()) if pin.exists() else session.cwd)
 
 
 def slim_folder(project: Path, part: Part) -> Path:

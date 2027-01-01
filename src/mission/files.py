@@ -3,7 +3,7 @@ import hashlib, os, sys
 from enum import Enum
 from pathlib import Path
 
-from mission.facts import Fingerprint, Opened, mission
+from mission.facts import Fingerprint, Opened, mission, own_files
 from mission.handoff import handoff
 from repository import GitFailed, RepoFile, Root, git
 from state import Session
@@ -25,6 +25,8 @@ def top(cwd: Path) -> Root:
 def mission_root(session: Session) -> Root:
     """The root to check, empty without git: that of the open mission, or of the current folder. Ends the program when the two differ."""
     root, now = top(session.cwd), mission(session)
+    if now and root and not now.opened.root and Path(root).resolve().is_relative_to(own_files(session)[-1].parents[2]):
+        return Root("")  # Git was added inside the folder after the mission had begun, so there is no version to compare with.
     if now and now.opened.root != root:
         sys.exit(f"This mission changes {now.opened.root or 'a folder without git'}, so a result from {root or session.cwd} does not count. Run it there. If that folder is gone, run `mission skip check \"why\"`.")
     return root

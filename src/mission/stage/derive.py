@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from hook import AgentId
-from mission.facts import Aligned, Briefed, Checked, Ended, Fact, Fingerprint, Mission, Paused, Role, Skipped, Stage, Started, mission
+from mission.facts import Aligned, Briefed, Checked, Ended, Fact, Fingerprint, Mission, Paused, Role, Skipped, Stage, Started, mission, shared
 from mission.files import Change, change, fingerprint, saved
 from mission.handoff import handoff, next_step
 from mission.reports import RUNNING, first_reports
@@ -65,13 +65,13 @@ def stand(session: Session, now: Mission) -> Standing:
     written = note.stat().st_mtime if note.is_file() else 0
     e = Evidence(facts, first_reports(facts, Role.WORKER), change(session, opened, files), last_check(facts, seen, bool(opened.root)),
                  {f.stage: f for f in facts if isinstance(f, Skipped)}, now.settled, note, written,
-                 next_step(note.read_text(errors="replace")) if written > opened.at else "")
+                 next_step(note.read_text(errors="replace")) if written > opened.at and not shared(session, opened.at) else "")
     step = open_step(e)
     goals = [f.goal for f in facts if isinstance(f, Briefed)]
-    goal = goals[0] + (f" (and {len(goals) - 1} more)" if len(goals) > 1 else "") if goals else now.title
+    goal = goals[0] + (f" (and {len(goals) - 1} more)" if len(goals) > 1 else "") if goals else now.goal
     last = next((f for f in reversed(facts) if not isinstance(f, Aligned)), opened)  # A hook may add the goal after a pause.
     return Standing(step.stage, goal, step.missing, step.user_turn, later(e, step.stage), result(session, opened.root, facts, e.change, e.check, files),
-                    tuple(e.skipped.values()), last.why if isinstance(last, Paused) else "", e.next, f"{opened.at} {len(facts)} {step.stage.value}")
+                    tuple(e.skipped.values()), last.why if isinstance(last, Paused) else "", e.next, f"{opened.at} {sum(not isinstance(f, Aligned) for f in facts)} {step.stage.value}")
 
 
 def later(e: Evidence, now: Stage) -> tuple[Stage, ...]:
@@ -96,13 +96,13 @@ def open_step(e: Evidence) -> Step:
         if e.touched and Stage.REVIEW not in e.skipped and not reviewed(e):
             return Step(Stage.REVIEW, "No reviewer has seen the finished work of all workers.")
         if Stage.CLOSE not in e.skipped and e.written < max(f.at for f in e.facts if isinstance(f, (Started, Ended))):
-            return Step(Stage.CLOSE, f"{e.note} is older than the last report.")
+            return Step(Stage.CLOSE, f"{e.note.name} is older than the last report.")
     if not e.check and Stage.CHECK not in e.skipped:
         if not e.settled and not e.workers:
             return Step(Stage.ALIGN, "The goal is not agreed yet. The last message has the question or the options.", user_turn=True)
         return Step(Stage.CHECK, "No project file was changed and no check was recorded, so only you can judge the last message.", user_turn=True)
     if Stage.CLOSE not in e.skipped and e.next:
-        return Step(Stage.CLOSE, f"{e.note} still has an open next step: {e.next}")
+        return Step(Stage.CLOSE, f"{e.note.name} still has an open next step: {e.next}")
     return Step(Stage.DONE)
 
 

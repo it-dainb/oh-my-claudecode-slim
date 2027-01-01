@@ -30,6 +30,10 @@ def result(session: Session, root: Root, facts: list[Fact], change: Change, chec
         out.append(f"`{check.command[:150]}` passed" + (" on the final files" if root else "") + (HOW[proof.method] if proof and proof.fails_without_change else ". Nothing shows that it can fail (unproven)."))
         if not root:
             out.append("Without git nobody can tell whether files changed after it.")
+    if check and check.exit_code:
+        out.append(f"The last check failed: `{check.command[:150]}` ended with exit {check.exit_code}.")
+    if not check and change is not Change.NO:
+        out.append("No check has passed on these files.")
     if change is Change.NO:
         out.append("The mission changed no project file.")
     seen = [f.seen for f in facts if isinstance(f, Ended) and f.seen]

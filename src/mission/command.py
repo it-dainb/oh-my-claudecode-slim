@@ -7,6 +7,7 @@ from mission.evidence import check, prove
 from mission.facts import MissionId, Paused, Skipped, Stage, add, mission, stored
 from mission.history import current, listed, shown
 from mission.stage import standing, text
+from notice import clean
 from repository import GitFailed
 from shell import Command
 from slim_folder import Unusable
@@ -80,7 +81,7 @@ def act(p: argparse.ArgumentParser, a: argparse.Namespace, session: Session) -> 
                 print(shown(session, MissionId(a.id)))
                 return 0
     now = mission(session)
-    print("\n".join([*([f"Mission: {now.id} {now.title}"] if now else []), text(standing(session)), *(current(now, stored(session)) if now else [])]))
+    print("\n".join([*([f"Mission: {now.id} {clean(now.title)}"] if now else []), text(standing(session)), *(current(now, stored(session)) if now else [])]))
     return 0
 
 

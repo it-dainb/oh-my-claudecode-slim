@@ -2,7 +2,7 @@
 import time
 from pathlib import Path
 
-from mission.facts import Mission, Noticed, Role, Stage, add
+from mission.facts import Mission, Noticed, Role, Stage, add, facts_in, own_files
 from mission.handoff import Agreement
 from mission.jobs import Job
 from mission.reports import first_reports, running
@@ -48,7 +48,8 @@ def minutes(now: Mission) -> int:
 def tell(session: Session, notices: list[Notice], jobs: list[Job]) -> list[Notice]:
     """The notices that are new to the user. Those of a mission are kept in its file, for `mission status ID`."""
     new = unseen(session, notices)
-    for n in new:
-        if n.subject is Subject.MISSION:
+    before = next((f for f in reversed(facts_in(own_files(session)[-1])) if isinstance(f, Noticed)), None) if jobs and own_files(session) else None
+    for n in notices:  # A restarted job looks the same to the user, but has another log.
+        if n.subject is Subject.MISSION and (n in new or n.status is Status.RUNNING and before and before.jobs != jobs):
             add(session, Noticed(status=n.status, text=render(n), jobs=jobs if n.status is Status.RUNNING else []))
     return new

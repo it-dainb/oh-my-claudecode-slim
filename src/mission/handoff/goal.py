@@ -34,9 +34,9 @@ def agreement(text: str, whole: bool = False) -> Agreement | None:
         if label := LABEL.match(line):
             now = GoalLine(label[1])
             found[now] = label[2].strip()
-        elif not line.strip() or line.startswith("#"):
+        elif not line[:1].isspace() or not line.strip():
             now = None
-        elif now:   # a wrapped line
+        elif now:   # an indented line goes on with the one above
             found[now] = f"{found[now]} {line.strip()}".strip()
     if not (found.get(GoalLine.GOAL) and found.get(GoalLine.DONE_WHEN)):
         return None

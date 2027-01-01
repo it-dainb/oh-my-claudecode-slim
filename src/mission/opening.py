@@ -4,7 +4,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 
 from hook import PREFIX, ClaudeEvent, HookInput
-from mission.facts import Briefed, Checked, Mission, Opened, Role, Started, add, create, mission
+from mission.facts import Briefed, Checked, Mission, Opened, Role, Skipped, Stage, Started, add, create, mission
 from mission.files import Change, change, saved, top
 from mission.handoff import GOAL_OF_BRIEF
 from mission.notices import started, tell
@@ -32,8 +32,12 @@ def open_by_skill(call: HookInput) -> None:
     title = clean(next((x for x in call.skill.arguments.splitlines() if x.strip()), ""), MAX_TITLE)
     with alone(call.session):
         now = mission(call.session)
-        if now and not (call.event is ClaudeEvent.COMMAND and title and not running(now.facts, *Role)):
-            return
+        if now:
+            if call.event is not ClaudeEvent.COMMAND or not title:
+                return
+            if at_work := 0 if any(isinstance(f, Skipped) and f.stage is Stage.WORK for f in now.facts) else running(now.facts, *Role):
+                return answer(Answer([], warning=f"This belongs to the open mission {now.id}, because {at_work} of its agents have not reported. For a mission of its own, "
+                                     "type it again when they have, or after `mission skip work \"why\"` if they were stopped."))
         try:
             answer(Answer(tell(call.session, begin(call.session, title), [])))
         except Unusable as e:

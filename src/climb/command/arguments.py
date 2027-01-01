@@ -10,7 +10,7 @@ from climb.report import Progress, brief, hold
 from climb.scoring import Direction
 from repository import RepoFile, main_repository
 from shell import Command
-from slim_folder import Part, Unusable, prepare
+from slim_folder import Part, Unusable, prepare, repository_place
 from state import SessionId
 from versions import git
 
@@ -63,7 +63,7 @@ def answer(p: argparse.ArgumentParser) -> int:
                   [RepoFile(os.path.relpath(os.path.abspath(x), os.path.realpath(top))) for x in a.lock], Direction.LOWER if a.min else Direction.HIGHER, a.flat)
     os.chdir(top)
     check(p, ask)
-    d = prepare(main_repository(Path.cwd()) or Path.cwd(), Part.CLIMBS) / ask.name
+    d = prepare(repository_place(Path.cwd()) or Path.cwd(), Part.CLIMBS) / ask.name
     d.mkdir(parents=True, exist_ok=True)
     # One command at a time per climb, so that parallel tries are compared with the newest best.
     with (d / "lock").open("w") as lock:

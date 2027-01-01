@@ -1,6 +1,6 @@
 """Decides whether the lead may end its turn, and tells the user where the work stands."""
 from hook import HookInput
-from mission.align import align, recorded
+from mission.align import align, written
 from mission.facts import Closed, Mission, Stage, add, mission
 from mission.handoff import agreement
 from mission.jobs import Job, job
@@ -15,7 +15,7 @@ from state import Session, StateFile, session_file
 def hold(call: HookInput) -> None:
     """Send the lead back once per new state of a climb, then of the mission. The same state never blocks twice, so this cannot loop."""
     now, jobs = mission(call.session), [job(w, call.session.cwd) for w in call.waiting]
-    notices = align(call.session, now, recorded(call.session, now.opened.at) or agreement(call.last_message, whole=True)) if now else []
+    notices = align(call.session, now, written(call.session, now) or agreement(call.last_message, whole=True)) if now else []
     climbs = look(call.session, bool(jobs))
     if jobs:
         return end(call.session, [*notices, *climbs.notices, *([waiting(now, jobs)] if now else [])], jobs)

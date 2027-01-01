@@ -6,6 +6,7 @@ from climb.ledger import ClimbName, Damaged, failures, home, lessons, load, paus
 from climb.report.state import state, steps
 from climb.report.status import Progress, quietly
 from climb.scoring import mean
+from slim_folder import Unusable
 from state import SessionId
 
 RECENT = 14 * 86400  # seconds
@@ -15,7 +16,11 @@ def hold(session: SessionId) -> None:
     """Print one JSON object per climb that this session drives. Edits after DONE are new work.
     A recent ledger that cannot be read gives an error after the other lines."""
     broken: list[str] = []
-    for f in sorted(home().glob("*/ledger.jsonl")):
+    try:
+        ledgers = sorted(home().glob("*/ledger.jsonl"))
+    except Unusable:  # Then no climb can run here, and `climb brief` has said why.
+        return
+    for f in ledgers:
         try:
             stored = load(f.parent)
         except Damaged as e:

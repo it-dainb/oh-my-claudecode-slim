@@ -5,7 +5,7 @@ from pathlib import Path
 
 from mission.facts.kinds import Aligned, Briefed, Checked, Closed, Ended, Fact, MissionId, Noticed, Opened, Paused, Proved, Skipped, Stage, Started
 from record import build
-from slim_folder import Part, place, prepare, slim_folder
+from slim_folder import Part, Unusable, place, prepare, slim_folder
 from state import Session, StateFile, session_file
 
 KINDS: dict[str, type[Fact]] = {k.__name__: k for k in (Opened, Aligned, Briefed, Started, Ended, Checked, Proved, Skipped, Paused, Noticed, Closed)}
@@ -31,6 +31,11 @@ class Mission:
         return self.opened.title or next((f.goal for f in self.facts if isinstance(f, Briefed) and f.goal), "")
 
     @property
+    def goal(self) -> str:
+        """What was agreed last, or else the title."""
+        return next((f.goal for f in reversed(self.facts) if isinstance(f, Aligned)), self.title)
+
+    @property
     def settled(self) -> bool:
         """True when a goal was recorded, or the lead left that stage out."""
         return any(isinstance(f, Aligned) or isinstance(f, Skipped) and f.stage is Stage.ALIGN for f in self.facts)
@@ -46,6 +51,8 @@ def create(session: Session, opened: Opened) -> None:
             break
         except FileExistsError:
             n += 1
+        except OSError as e:
+            raise Unusable(f"{folder} cannot be written: {e.strerror}.") from e
     with session_file(session, StateFile.MISSIONS).open("a") as own:
         own.write(f"{file.resolve()}\n")
     add(session, opened)
@@ -58,13 +65,16 @@ def own_files(session: Session) -> list[Path]:
 
 
 def add(session: Session, fact: Fact) -> bool:
-    """Add to the newest mission of the session. False when there is none or its folder is gone."""
+    """Add to the newest mission of the session. False when there is none or its file cannot be written."""
     files = own_files(session)
     if not files or not files[-1].parent.is_dir():
         return False
-    with files[-1].open("a") as log:
-        fcntl.flock(log, fcntl.LOCK_EX)
-        log.write(json.dumps({"kind": type(fact).__name__, **asdict(fact)}, default=lambda e: e.value) + "\n")
+    try:
+        with files[-1].open("a") as log:
+            fcntl.flock(log, fcntl.LOCK_EX)
+            log.write(json.dumps({"kind": type(fact).__name__, **asdict(fact)}, default=lambda e: e.value) + "\n")
+    except OSError:
+        return False
     return True
 
 
@@ -108,6 +118,12 @@ def stored(session: Session) -> list[Path]:
     """Every mission file of the project, the oldest first."""
     numbers = {f: n for f in slim_folder(place(session), Part.MISSIONS).glob("m-*.jsonl") if (n := number(f))}
     return sorted(numbers, key=lambda f: numbers[f])
+
+
+def shared(session: Session, since: float) -> bool:
+    """True when another mission of the project was active after this time. Nobody can tell which of the two wrote a handoff then."""
+    own = own_files(session)
+    return any(f not in own and f.stat().st_mtime > since for f in own[-1].parent.glob("m-*.jsonl")) if own else False
 
 
 def number(file: Path) -> Number | None:
