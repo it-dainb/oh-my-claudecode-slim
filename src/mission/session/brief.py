@@ -9,6 +9,7 @@ from mission.session.rules import RULES
 from mission.stage import standing, text
 from project import ConfigBroken, project
 from state import STATE, StateFile, session_file
+from subagent_model import subagent_model
 
 MAX_CLIMBS = 2500
 MAX_OUTPUT = 9800  # Claude Code replaces longer hook output with a short preview.
@@ -31,8 +32,10 @@ def session(call: HookInput) -> None:
     for old in STATE.iterdir():
         if time.time() - old.stat().st_mtime > 30 * 86400:
             old.unlink(missing_ok=True)
-    if os.environ.get("CLAUDE_CODE_SUBAGENT_MODEL_FORCE") == "1":
-        out += "\nCLAUDE_CODE_SUBAGENT_MODEL_FORCE=1 overrides the model of every omc-slim agent, so the reader cannot use Haiku. Tell the user once that /omc-slim:setup explains when to remove it."
+    if (agents := subagent_model(os.environ)).forced:
+        out += f"\nBy the user's settings {agents}. This includes the omc-slim reader, and passing `model` has no effect."
+        if not agents.default:
+            out += " Tell the user once that /omc-slim:setup fixes this."
     loops = brief(call.session.cwd)
     if loops.problem:
         out += f"\n`climb brief` failed: {loops.problem}"

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from project import CONFIG
 from repository import git
-from setup.advice import Change, Remove, Topic, Weight, advice, chosen, notes
+from setup.advice import PAIRS, Change, Remove, Topic, Weight, advice, chosen, notes, subagents
 from setup.settings import Json, Unreadable, load, update
 
 HOME = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
@@ -30,8 +30,9 @@ def main() -> int:
             case Action.SHOW:
                 show()
             case Action.APPLY:
-                if {Topic.LEAD_OPUS.value, Topic.LEAD_SONNET.value} <= set(a.topics):
-                    p.error("pick one model for the main session")
+                for pair in PAIRS:
+                    if {pair.one.value, pair.other.value} <= set(a.topics):
+                        p.error(f"pick one of {pair.one.value} and {pair.other.value}")
                 apply({Topic(t) for t in a.topics})
             case Action.CHECK:
                 check(a.command)
@@ -42,18 +43,21 @@ def main() -> int:
 
 def show() -> None:
     data, memory = load(SETTINGS), HOME / "CLAUDE.md"
-    now = chosen(data)
-    todo = [c for c in advice(data) if not (now and c.weight is Weight.LEAD)]
-    print(f"Settings: {SETTINGS}")
-    for weight, title in ((Weight.CONFLICT, "Works against omc-slim:"), (Weight.LEAD, "Main session, pick one:"), (Weight.OPTION, "Your choice:")):
+    # For each pair that is settled: the choice that is set, and the one to switch to.
+    settled = {now: pair.one if now is pair.other else pair.other for pair in PAIRS if (now := chosen(data, pair))}
+    todo = [c for c in advice(data) if c.topic not in settled.values()]
+    print(f"Settings: {SETTINGS}\nSubagents now: {subagents.now(data)}.")
+    for weight, title in ((Weight.CONFLICT, "Works against omc-slim:"), (Weight.AGENTS, "Model of the subagents, pick one:"), (Weight.LEAD, "Main session, pick one:"), (Weight.OPTION, "Your choice:")):
         if found := [c for c in todo if c.weight is weight]:
             print("\n" + title)
         for c in found:
             print(f"  {c.topic.value}: {line(c)}\n    {c.why}")
-    if told := notes(data, memory.read_text(encoding="utf-8", errors="replace") if memory.is_file() else ""):
+    if told := notes(data, memory.read_text(encoding="utf-8", errors="replace") if memory.is_file() else "", os.environ):
         print("\nLook at these yourself:\n" + "\n".join(f"  {n}" for n in told))
-    if now:
-        print(f"\nMain session: {now.value} is set. Switch with `slim-setup apply {(Topic.LEAD_SONNET if now is Topic.LEAD_OPUS else Topic.LEAD_OPUS).value}`.")
+    if settled:
+        print()
+    for now, other in settled.items():
+        print(f"{now.value} is set. Switch with `slim-setup apply {other.value}`.")
     print("\nNothing was changed." if todo else "\nThe settings fit omc-slim. Nothing to change.")
 
 
@@ -65,8 +69,9 @@ def apply(topics: set[Topic]) -> None:
         for c in done:
             c.apply(data)
 
-    if not any(c.topic in topics for c in advice(load(SETTINGS))):
-        print("Already set. Nothing was changed.")
+    data = load(SETTINGS)
+    if not any(c.topic in topics for c in advice(data)):
+        print("\n".join(["Already set. Nothing was changed."] + subagents.notes(data, os.environ)))
         return
     backup = update(SETTINGS, change)
     print("\n".join(line(c) for c in done) + f"\nBackup: {backup or 'none, the file is new'}\nStart a new session, because a running one keeps its environment.")

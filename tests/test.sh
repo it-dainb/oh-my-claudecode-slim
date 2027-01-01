@@ -10,6 +10,9 @@ hook() { echo "{\"hook_event_name\":\"Stop\",\"stop_hook_active\":false,\"cwd\":
 code() { set +e; "$@" >"$t/out"; c=$?; set -e; }
 hook session | grep -q "# goal"
 hook session "$t" x s0 > "$t/out"; grep -q 'omc-slim:reviewer' "$t/out"              # a project without a handoff still gets the rules
+# A forced model is named, and a force without a model is reported.
+export CLAUDE_CODE_SUBAGENT_MODEL_FORCE=true; CLAUDE_CODE_SUBAGENT_MODEL=sonnet hook session | grep -q 'every agent runs on sonnet'
+for m in '' inherit; do CLAUDE_CODE_SUBAGENT_MODEL=$m hook session | grep -q 'without a model'; done; unset CLAUDE_CODE_SUBAGENT_MODEL_FORCE
 echo "# dirty before start" >> b.py
 hook start; code hook stop; [ $c = 0 ]                                            # someone else's dirty file is not blamed
 echo "{\"$r\":{\"check\":\"python3 b.py\"}}" > "$t/c.json"
@@ -76,4 +79,5 @@ rm -f "$l.exit"; sleep 1 & code "$j" --pid $! --log "$l" --every 1; [ $c = 4 ]
 sleep 30 & p=$!; code "$j" --pid $p --log "$t/none" --stall 00 --every 08; [ $c = 2 ]; kill $p
 mkdir "$t/bin"; printf '#!/bin/sh\nexit 255\n' > "$t/bin/ssh"; chmod +x "$t/bin/ssh"; PATH=$t/bin:$PATH code "$j" --host h --pid 1 --log "$l" --every 0; [ $c = 3 ]
 code "$j" --pid x --log l 2>/dev/null; [ $c = 64 ]
-bash "$here/tests/setup.sh"; bash "$here/tests/climb.sh"; bash "$here/tests/mission.sh"; echo "all checks passed"
+ps=; for s in setup climb mission; do bash "$here/tests/$s.sh" & ps="$ps $!"; done
+for p in $ps; do code wait "$p"; [ $c = 0 ]; done; echo "all checks passed"

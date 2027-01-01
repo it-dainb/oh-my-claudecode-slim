@@ -15,7 +15,7 @@ Settings, code layout, limits and tests. The [README](../README.md) explains wha
 - **`/omc-slim:mission`:** the working rules for the lead.
 - **`/omc-slim:climb` and `climb`:** loops that improve a score or bring failures to zero, for software and for AI. The command locks the evaluation, saves every version, rejects gains below noise or from one group, and reports unseen scores. Unfinished climbs, failed ideas and lessons are loaded at session start and after compaction.
 - **`/omc-slim:refactor [path]`:** brings a whole project or one path to the code structure principle. It needs one approval, keeps its list in `plan.md`, and can go on in a later session.
-- **`/omc-slim:setup` and `slim-setup`:** show which user settings work against omc-slim or cost more than needed, and change the approved ones after a backup. They set the model of the main session only when the user picks one, and never touch permissions, tokens or looks.
+- **`/omc-slim:setup` and `slim-setup`:** show which user settings work against omc-slim or cost more than needed, and change the approved ones after a backup. They set the model of the main session and of the subagents only when the user picks one, and never touch permissions, tokens or looks.
 
 ## Setup
 
@@ -29,7 +29,14 @@ Set one fast check per project in `~/.claude/omc-slim.json`:
 
 Cache lifetimes need no settings on a Claude subscription. The lead uses one hour and subagents use 5 minutes by default. An agent file can choose one hour with `cacheTtl: 1h` under `experimental:`, and a global `subagentPromptCacheTtl` would override that choice. On usage credits or an API key the lead defaults to 5 minutes, so set `"promptCacheTtl": "1h"` there.
 
-Unset `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` when you use no other agents that name a dearer model. While it is `1`, every agent runs on one model and the reader cannot use Haiku. Without it, agents pinned to Opus run on Opus again. `CLAUDE_CODE_SUBAGENT_MODEL` is only the default for agents that name no model. A hook that sets `effort` on Agent launches also overrides the agent files.
+Two variables set the model of the subagents, and setup offers them as one choice:
+
+| Choice | `CLAUDE_CODE_SUBAGENT_MODEL` | `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` | Reader (names Haiku) | Agents that name Opus | Agents that name no model |
+|---|---|---|---|---|---|
+| `agents-own` | `sonnet` | not set | Haiku | Opus | Sonnet |
+| `agents-sonnet` | `sonnet` | `1` | Sonnet | Sonnet | Sonnet |
+
+The force variable without a model puts every agent on the model of the main session. It needs Claude Code 2.1.257 or later. Setup changes the user settings only, and tells you when your shell or a project sets other values. A hook that sets `effort` on Agent launches also overrides the agent files.
 
 With ponytail installed, set `PONYTAIL_SUBAGENT_MATCHER` to `^(?!omc-slim:)`. The worker already carries the ponytail rules it needs.
 
@@ -50,6 +57,7 @@ With cache-tax installed, give it the prices of the 5.6 models. Version 2.6.3 la
     src/shell.py      runs a check command
     src/console.py    prints file names of any bytes
     src/state.py      small files the hooks keep per session
+    src/subagent_model.py  which model the two variables of Claude Code give the subagents
 
 `agents/`, `skills/`, `hooks/` and `bin/` are fixed by Claude Code. They hold texts and entry points. `bin/jobwait` is a complete shell script.
 

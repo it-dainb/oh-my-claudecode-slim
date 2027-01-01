@@ -23,9 +23,3 @@ def current(data: Json, c: Change) -> object:
         at = at.get(p) if isinstance(at, dict) else None
     # `opus[1m]` and a full name of the same model count as set.
     return c.new if c.path == ("model",) and isinstance(at, str) and str(c.new) in at else at
-
-
-def chosen(data: Json) -> Topic | None:
-    """The choice that is fully set already."""
-    left = {c.topic for c in changes(data)}
-    return next((t for t in (Topic.LEAD_OPUS, Topic.LEAD_SONNET) if t not in left), None)

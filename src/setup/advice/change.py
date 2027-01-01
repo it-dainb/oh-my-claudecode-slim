@@ -8,15 +8,15 @@ from setup.settings import Json, Unreadable
 
 class Topic(Enum):
     """The name by which the user approves a change."""
-    MODEL_FORCE = "model-force"
     OTHER_PLUGIN = "other-plugin"
     PONYTAIL = "ponytail"
     WARM_PRICES = "warm-prices"
     WARM_LIMIT = "warm-limit"
     SUBAGENT_CACHE = "subagent-cache"
-    SUBAGENT_MODEL = "subagent-model"
     COMPACT = "compact"
     HEADLESS = "headless"
+    AGENTS_OWN = "agents-own"
+    AGENTS_SONNET = "agents-sonnet"
     LEAD_OPUS = "lead-opus"
     LEAD_SONNET = "lead-sonnet"
 
@@ -24,12 +24,20 @@ class Topic(Enum):
 class Weight(Enum):
     CONFLICT = "conflict"   # omc-slim does not work as intended without it
     LEAD = "lead"           # one of several ways to start the main session
+    AGENTS = "agents"       # one of two ways to choose the model of the subagents
     OPTION = "option"       # a choice with a cost of its own
 
 
 class Remove(Enum):
     """Stands for a key that goes away."""
     KEY = "remove"
+
+
+@dataclass(frozen=True)
+class Pair:
+    """Two topics that exclude each other."""
+    one: Topic
+    other: Topic
 
 
 @dataclass(frozen=True)

@@ -3,7 +3,7 @@
 set -eEuo pipefail
 trap 'echo "FAILED at line $LINENO"' ERR
 here=$(cd "$(dirname "$0")/.." && pwd); t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
-export PYTHONDONTWRITEBYTECODE=1 HOME=$t CLAUDE_CONFIG_DIR=$t/cc OMC_SLIM_CONFIG=$t/c.json; mkdir "$t/cc"; f=$t/cc/settings.json
+export PYTHONDONTWRITEBYTECODE=1 HOME=$t CLAUDE_CONFIG_DIR=$t/cc OMC_SLIM_CONFIG=$t/c.json; unset CLAUDE_CODE_SUBAGENT_MODEL CLAUDE_CODE_SUBAGENT_MODEL_FORCE; mkdir "$t/cc"; f=$t/cc/settings.json
 run() { x=0; o=$(python3 "$here/bin/slim-setup" "$@" 2>&1) || x=$?; }
 has() { grep -qF -- "$1" <<< "$o" || { echo "missing '$1' in: $o"; false; }; }
 hasnt() { ! grep -qF -- "$1" <<< "$o"; }
@@ -15,19 +15,30 @@ cat > "$f" <<'J'
  "hooks": {"PreToolUse": [{"matcher": "Agent", "hooks": [{"type": "command", "command": "jq '{updatedInput:{effort:1}}'"}]}]}}
 J
 echo 'Use oh-my-claudecode agents' > "$t/cc/CLAUDE.md"; chmod 640 "$f"; cp "$f" "$t/old"
-run; [ $x = 0 ]; for w in model-force other-plugin ponytail compact headless 'sets the effort' 'Your CLAUDE.md' 'status line' 'Nothing was changed'; do has "$w"; done
-hasnt s3cret; hasnt subagent-model:; [[ ${o%%model-force*} == *'Your choice'* ]]; has 'then cost more'; cmp "$f" "$t/old"; [ "$(ls "$t/cc" | wc -l)" = 2 ]
+run; [ $x = 0 ]; for w in agents-own 'agents-sonnet is set' 'every agent runs on sonnet' other-plugin ponytail compact headless 'sets the effort' 'Your CLAUDE.md' 'status line' 'Nothing was changed'; do has "$w"; done
+hasnt s3cret; hasnt agents-sonnet:; cmp "$f" "$t/old"; [ "$(ls "$t/cc" | wc -l)" = 2 ]
 # Only the approved changes are made. Everything else, the file mode and a backup stay.
-run apply model-force ponytail; [ $x = 0 ]; has 'remove env.CLAUDE_CODE_SUBAGENT_MODEL_FORCE'; hasnt s3cret
+run apply agents-own ponytail; [ $x = 0 ]; has 'remove env.CLAUDE_CODE_SUBAGENT_MODEL_FORCE'; hasnt s3cret
 is '"CLAUDE_CODE_SUBAGENT_MODEL_FORCE" not in d["env"] and d["env"]["MY_TOKEN"]=="s3cret" and d["env"]["PONYTAIL_SUBAGENT_MATCHER"]=="^(?!omc-slim:)" and d["theme"]=="dünkel" and d["enabledPlugins"]["oh-my-claudecode@omc"] and "autoCompactWindow" not in d and d["hooks"]'
 [ "$(stat -c %a "$f")" = 640 ]; cmp "$t"/cc/settings.json.before-omc-slim-* "$t/old"; grep -q dünkel "$f"
-run apply model-force; has 'Already set'; [ "$(ls "$t/cc" | wc -l)" = 3 ]
+run apply agents-own; has 'Already set'; [ "$(ls "$t/cc" | wc -l)" = 3 ]
 run apply other-plugin compact headless lead-opus; is 'd["enabledPlugins"]=={"oh-my-claudecode@omc":False,"ponytail@ponytail":True,"other@x":True} and d["autoCompactWindow"]==250000'; run; has 'Nothing to change'
 # A smaller window of the user stays. Broken or odd files are refused untouched. A link stays a link.
-echo '{"autoCompactWindow": 200000}' > "$f"; run; hasnt compact:; has subagent-model:
-for bad in '{"env": ' '[]' '{"env": [1]}'; do echo "$bad" > "$f"; cp "$f" "$t/old"; run apply subagent-model; [ $x = 1 ]; has 'Nothing was changed'; hasnt Traceback; cmp "$f" "$t/old"; done
-echo '{}' > "$t/dot"; ln -sf "$t/dot" "$f"; run apply subagent-model; [ -L "$f" ]; grep -q sonnet "$t/dot"
-rm "$f"; run apply subagent-model; has 'the file is new'; is 'd=={"env":{"CLAUDE_CODE_SUBAGENT_MODEL":"sonnet"}}'; run apply nonsense; [ $x = 2 ]
+echo '{"autoCompactWindow": 200000}' > "$f"; run; hasnt compact:; has agents-own:
+for bad in '{"env": ' '[]' '{"env": [1]}'; do echo "$bad" > "$f"; cp "$f" "$t/old"; run apply agents-own; [ $x = 1 ]; has 'Nothing was changed'; hasnt Traceback; cmp "$f" "$t/old"; done
+echo '{}' > "$t/dot"; ln -sf "$t/dot" "$f"; run apply agents-own; [ -L "$f" ]; grep -q sonnet "$t/dot"
+rm "$f"; run apply agents-own; has 'the file is new'; is 'd=={"env":{"CLAUDE_CODE_SUBAGENT_MODEL":"sonnet"}}'; run apply nonsense; [ $x = 2 ]
+# The model of the subagents: the default alone never moves an agent that names one, so both variables belong to one choice.
+e() { echo "{\"env\": {$1}}" > "$f"; run; }; M='"CLAUDE_CODE_SUBAGENT_MODEL"' F='"CLAUDE_CODE_SUBAGENT_MODEL_FORCE"'
+e "$M: \"sonnet\""; has 'the model it names, the others on sonnet'; has 'agents-own is set'; hasnt agents-sonnet:; run apply agents-sonnet; is "d=={'env':{$M:'sonnet',$F:'1'}}"; run; has 'agents-sonnet is set'
+e "$F: \"1\""; has 'set without a model'; has agents-own:; has agents-sonnet:; run apply agents-own; is "d=={'env':{$M:'sonnet'}}"
+e "$M: \"opus\", $F: \"1\""; has 'every agent runs on opus'; run apply agents-sonnet; is "d=={'env':{$M:'sonnet',$F:'1'}}"
+e "$M: \"haiku\""; has 'others on haiku'; has 'agents-own is set'; e "$M: \"inherit\""; has 'others on the model of the main session'; has agents-own:
+for v in 1 TRUE yes ' on'; do e "$M: \"sonnet\", $F: \"$v\""; has 'agents-sonnet is set'; done; for v in 0 2 off; do e "$M: \"sonnet\", $F: \"$v\""; has 'agents-own is set'; done
+# A value from elsewhere, such as the shell profile, is reported. The same value in both places is not.
+e "$M: \"sonnet\""; hasnt 'In this session'; export CLAUDE_CODE_SUBAGENT_MODEL=sonnet; run; hasnt 'In this session'; export CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1
+run; has 'In this session every agent runs on sonnet'; run apply agents-own; has 'Already set'; has 'In this session'; unset CLAUDE_CODE_SUBAGENT_MODEL CLAUDE_CODE_SUBAGENT_MODEL_FORCE
+cp "$f" "$t/old"; run apply agents-own agents-sonnet; [ $x = 2 ]; has 'pick one'; cmp "$f" "$t/old"
 # The main session: one of two measured choices, never both. The one that is set is only named, and other models keep their effort.
 echo '{"model": "opus[1m]", "modelSettings": {"x": {"effortLevel": "low"}}}' > "$f"; run; has lead-sonnet:; run apply lead-opus lead-sonnet; [ $x = 2 ]; has 'pick one'
 run apply lead-opus; is 'd=={"model":"opus[1m]","modelSettings":{"x":{"effortLevel":"low"},"claude-opus-5-6":{"effortLevel":"medium"}}}'; run; has 'lead-opus is set'; hasnt lead-sonnet:
