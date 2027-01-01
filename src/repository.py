@@ -18,3 +18,9 @@ def git(cwd: str | Path, *args: str, must: bool = False) -> str:
     if r.returncode and must:
         raise GitFailed(f"git {args[0]} failed: {r.stderr[-300:]}")
     return r.stdout.rstrip("\n") if r.returncode == 0 else ""
+
+
+def main_repository(cwd: Path) -> Path | None:
+    """The folder of the repository that CWD belongs to, also from a worktree. None outside git."""
+    common = git(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    return Path(common).resolve().parent if common else None

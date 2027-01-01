@@ -4,7 +4,7 @@ from enum import Enum
 from pathlib import Path
 
 from project import CONFIG
-from repository import git
+from repository import main_repository
 from setup.advice import PAIRS, Change, Remove, Topic, Weight, advice, chosen, notes, subagents
 from setup.settings import Json, Unreadable, load, update
 
@@ -79,10 +79,9 @@ def apply(topics: set[Topic]) -> None:
 
 def check(command: str) -> None:
     """Workers in worktrees use the entry of the main repository, so that is where it goes."""
-    common = git(Path.cwd(), "rev-parse", "--path-format=absolute", "--git-common-dir")
-    if not common or not command.strip():
+    root = main_repository(Path.cwd())
+    if not root or not command.strip():
         sys.exit("Give a command, and run this inside the git repository of the project.")
-    root = Path(common).resolve().parent
 
     def change(data: Json) -> None:
         entry = data.setdefault(str(root), {})

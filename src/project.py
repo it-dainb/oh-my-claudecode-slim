@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from record import build, value
-from repository import git
+from repository import main_repository
 from shell import Command
 
 # The check command comes from the user's own config, never from a file inside the repository.
@@ -38,8 +38,7 @@ def project(cwd: Path) -> Project:
         config = value(dict[str, Any], json.loads(CONFIG.read_text()))
     except (ValueError, OSError) as e:
         raise ConfigBroken(f"{CONFIG}: {e}") from e
-    common = git(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir")
-    main = Path(common).resolve().parent if common else None
+    main = main_repository(cwd)
     for path in (q for h in (cwd.resolve(), main) if h for q in (h, *h.parents)):
         if str(path) in config:
             sub = path.relative_to(main) if main and path.is_relative_to(main) else Path()
